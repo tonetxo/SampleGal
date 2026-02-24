@@ -17,8 +17,8 @@ val GaliciaFont = FontFamily(
 
 /** Fonte monoespaciada para controis e datos técnicos */
 val MonoFont = FontFamily(
-    Font(R.font.galiciadiario1922_regular, FontWeight.Normal),
-    Font(R.font.galiciadiario1922_regular, FontWeight.Bold)
+    Font(R.font.ibmplexmono_regular, FontWeight.Normal),
+    Font(R.font.ibmplexmono_bold, FontWeight.Bold)
 )
 
 // ── Tipografías da aplicación ─────────────────────────────────────────────────

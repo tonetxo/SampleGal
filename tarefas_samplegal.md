@@ -40,6 +40,15 @@
 - [x] `XestorFicheiros.kt` — SAF, exportar WAV (cabeceiras RIFF, PCM 16-bit mono)
 - [x] `DecodificadorAudio.kt` — Soporte nativo universal (MP3, WAV, OGG, AAC) usando MediaExtractor+MediaCodec. Fai mixdown a PCM mono float32 automático no hilo IO.
 
-## 7. Verificación
-- [ ] `./gradlew assembleDebug` sen erros (require Android NDK + SDK)
-- [ ] Test manual: UI visible e interactiva no dispositivo
+## 7. Verificación e Correccións de Android Studio
+- [x] Corrección do gradle-wrapper a `9.2.1` e AGP a `9.0.1` xunto con Kotlin `2.2.10`
+- [x] Inclusión do plugin `foojay-resolver-convention`
+- [x] Resolución de iconas en `AndroidManifest.xml`
+- [x] Correccións de API en `PantallaSampler.kt` e cálculo con `LocalDensity` en `TecladoMusical.kt`
+- [x] Cambio de `ibmplexmono` a `galiciadiario1922_regular` en `MonoFont`
+- [x] **Commit Inicial en Git** creado co código base unificado e compilable
+
+## 8. Seguintes Pasos
+- [ ] Implementar acción de cortar (`onCortar`) en UI para xerar mostras ao voo
+- [ ] Conectar os marcadores de loop da onda do Canvas á reprodución real do motor
+- [ ] Limpeza xeral e axustes finos

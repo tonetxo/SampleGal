@@ -1,0 +1,1 @@
+/home/tonetxo/Desenvolvemento/SampleGal/app/build/intermediates/cxx/Debug/5d3u696j/obj/arm64-v8a

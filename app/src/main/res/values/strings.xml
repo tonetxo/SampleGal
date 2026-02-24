@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Nome da aplicación -->
+    <string name="nome_app">SampleGal</string>
+
+    <!-- Accións principais -->
+    <string name="gravar">Gravar</string>
+    <string name="deter">Deter</string>
+    <string name="reproducir">Reproducir</string>
+    <string name="pausar">Pausar</string>
+    <string name="cargar_ficheiro">Cargar ficheiro</string>
+    <string name="gardar_mostra">Gardar mostra</string>
+    <string name="cortar">Cortar</string>
+
+    <!-- Motor de audio -->
+    <string name="motor_activo">Motor activo</string>
+    <string name="motor_inactivo">Motor inactivo</string>
+    <string name="inicializando">Inicializando…</string>
+
+    <!-- Formas de onda -->
+    <string name="onda_serra">Serra</string>
+    <string name="onda_cadrada">Cadrada</string>
+    <string name="onda_triangulo">Triángulo</string>
+    <string name="onda_seno">Seno</string>
+    <string name="onda_mostra">Mostra</string>
+
+    <!-- Parámetros -->
+    <string name="ton">Ton</string>
+    <string name="intensidade">Intensidade</string>
+    <string name="volume">Volume</string>
+    <string name="inicio_bucle">Inicio do bucle</string>
+    <string name="fin_bucle">Fin do bucle</string>
+    <string name="zoom">Zoom</string>
+    <string name="axustar">Axustar</string>
+
+    <!-- Teclado musical -->
+    <string name="teclado_musical">Teclado musical</string>
+    <string name="nota_do">Do</string>
+    <string name="nota_re">Re</string>
+    <string name="nota_mi">Mi</string>
+    <string name="nota_fa">Fa</string>
+    <string name="nota_sol">Sol</string>
+    <string name="nota_la">La</string>
+    <string name="nota_si">Si</string>
+
+    <!-- Permisos -->
+    <string name="permiso_microfono_titulo">Permiso de micrófono</string>
+    <string name="permiso_microfono_msg">SampleGal necesita acceso ao micrófono para gravar mostras de audio.</string>
+    <string name="permiso_almacenamento_titulo">Permiso de almacenamento</string>
+    <string name="permiso_almacenamento_msg">SampleGal necesita acceso ao almacenamento para cargar ficheiros de audio.</string>
+    <string name="conceder">Conceder</string>
+    <string name="cancelar">Cancelar</string>
+
+    <!-- Erros -->
+    <string name="erro_audio">Erro ao inicializar o motor de audio</string>
+    <string name="erro_ficheiro">Non se puido cargar o ficheiro</string>
+    <string name="erro_gravacion">Erro durante a gravación</string>
+</resources>

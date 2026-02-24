@@ -1,0 +1,29 @@
+{
+  "buildFiles": [
+    "/home/tonetxo/Desenvolvemento/SampleGal/app/src/main/cpp/CMakeLists.txt"
+  ],
+  "cleanCommandsComponents": [
+    [
+      "/home/tonetxo/Android/Sdk/cmake/3.22.1/bin/ninja",
+      "-C",
+      "/home/tonetxo/Desenvolvemento/SampleGal/app/.cxx/Debug/5d3u696j/arm64-v8a",
+      "clean"
+    ]
+  ],
+  "buildTargetsCommandComponents": [
+    "/home/tonetxo/Android/Sdk/cmake/3.22.1/bin/ninja",
+    "-C",
+    "/home/tonetxo/Desenvolvemento/SampleGal/app/.cxx/Debug/5d3u696j/arm64-v8a",
+    "{LIST_OF_TARGETS_TO_BUILD}"
+  ],
+  "libraries": {
+    "samplegalaudio::@6890427a1f51a3e7e1df": {
+      "artifactName": "samplegalaudio",
+      "abi": "arm64-v8a",
+      "output": "/home/tonetxo/Desenvolvemento/SampleGal/app/build/intermediates/cxx/Debug/5d3u696j/obj/arm64-v8a/libsamplegalaudio.so",
+      "runtimeFiles": [
+        "/home/tonetxo/.gradle/caches/9.2.1/transforms/ed4638dc87733fccbd419e66d7651e8f/transformed/oboe-1.9.3/prefab/modules/oboe/libs/android.arm64-v8a/liboboe.so"
+      ]
+    }
+  }
+}

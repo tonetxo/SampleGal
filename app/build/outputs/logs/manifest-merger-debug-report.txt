@@ -1,0 +1,419 @@
+-- Merging decision tree log ---
+manifest
+ADDED from /home/tonetxo/Desenvolvemento/SampleGal/app/src/main/AndroidManifest.xml:2:1-39:12
+INJECTED from /home/tonetxo/Desenvolvemento/SampleGal/app/src/main/AndroidManifest.xml:2:1-39:12
+INJECTED from /home/tonetxo/Desenvolvemento/SampleGal/app/src/main/AndroidManifest.xml:2:1-39:12
+INJECTED from /home/tonetxo/Desenvolvemento/SampleGal/app/src/main/AndroidManifest.xml:2:1-39:12
+MERGED from [com.google.android.material:material:1.13.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/2877bd6820ac2470faf8189c20c39194/transformed/material-1.13.0/AndroidManifest.xml:17:1-24:12
+MERGED from [androidx.compose.material3:material3-android:1.3.1] /home/tonetxo/.gradle/caches/9.2.1/transforms/828e7a93494133bc7e74a98b735c8ce2/transformed/material3-release/AndroidManifest.xml:17:1-22:12
+MERGED from [androidx.compose.material:material-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/ed3a8ee405ef3312c2038d4a8d719692/transformed/material-release/AndroidManifest.xml:2:1-7:12
+MERGED from [androidx.compose.material:material-ripple-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/f0dab1a13f1b62985a3225ae3f008221/transformed/material-ripple-release/AndroidManifest.xml:2:1-7:12
+MERGED from [androidx.compose.foundation:foundation-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/70d96aeb93a1bd6d26f274ea6b677184/transformed/foundation-release/AndroidManifest.xml:2:1-7:12
+MERGED from [androidx.compose.animation:animation-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/902a218e66b482dc6f8cb1143469e57d/transformed/animation-release/AndroidManifest.xml:2:1-7:12
+MERGED from [androidx.compose.foundation:foundation-layout-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/bcc523bb1caf09e85a32cea26252d286/transformed/foundation-layout-release/AndroidManifest.xml:2:1-7:12
+MERGED from [androidx.compose.animation:animation-core-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/0fbd178fc40bd433a0bae34e5c75aa25/transformed/animation-core-release/AndroidManifest.xml:2:1-7:12
+MERGED from [androidx.compose.ui:ui-tooling-data-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/024d00314e0f85a4748eb67ea4d28087/transformed/ui-tooling-data-release/AndroidManifest.xml:2:1-7:12
+MERGED from [androidx.compose.ui:ui-unit-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/50c575c220f49eed25dfd60194d9a472/transformed/ui-unit-release/AndroidManifest.xml:2:1-7:12
+MERGED from [androidx.compose.ui:ui-geometry-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/02bf61fb4b2964bf5ec6742c01a5ca9f/transformed/ui-geometry-release/AndroidManifest.xml:2:1-7:12
+MERGED from [androidx.compose.ui:ui-util-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/872923e326d91e26b950be8c81ce61e6/transformed/ui-util-release/AndroidManifest.xml:2:1-7:12
+MERGED from [androidx.compose.ui:ui-text-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/c196320f7341cf09ece9f27cd103c5f9/transformed/ui-text-release/AndroidManifest.xml:2:1-7:12
+MERGED from [androidx.compose.ui:ui-tooling-preview-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/48cd240bd73a82462523f083629efdb8/transformed/ui-tooling-preview-release/AndroidManifest.xml:17:1-22:12
+MERGED from [androidx.compose.ui:ui-tooling-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/57079d7b29791fc5593f11d67749b88f/transformed/ui-tooling-release/AndroidManifest.xml:17:1-28:12
+MERGED from [androidx.compose.ui:ui-graphics-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/f5b6ce92914d8e758daab2759bc5b0a2/transformed/ui-graphics-release/AndroidManifest.xml:2:1-7:12
+MERGED from [androidx.compose.material:material-icons-core-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/e9318c95075efa0ecc5c3b4773c4eea4/transformed/material-icons-core-release/AndroidManifest.xml:2:1-7:12
+MERGED from [androidx.compose.ui:ui-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/2429dfe7940eee9033a6c0f8c7e09526/transformed/ui-release/AndroidManifest.xml:2:1-7:12
+MERGED from [androidx.compose.ui:ui-test-manifest:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/2a25f9d35dd545616acf39b5380f4bee/transformed/ui-test-manifest-1.7.6/AndroidManifest.xml:17:1-28:12
+MERGED from [androidx.constraintlayout:constraintlayout:2.1.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/92dd7284ff326364aa1490947606eaf9/transformed/constraintlayout-2.1.0/AndroidManifest.xml:2:1-11:12
+MERGED from [androidx.appcompat:appcompat-resources:1.7.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/30873542e523c06121195e8ea46762f3/transformed/appcompat-resources-1.7.0/AndroidManifest.xml:2:1-7:12
+MERGED from [androidx.appcompat:appcompat:1.7.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/c4ef6fc3c22457f5a48b3ed92b2c18b0/transformed/appcompat-1.7.0/AndroidManifest.xml:2:1-7:12
+MERGED from [androidx.viewpager2:viewpager2:1.0.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/dc8123e4ea4ee932ca14e68690df5986/transformed/viewpager2-1.0.0/AndroidManifest.xml:17:1-24:12
+MERGED from [androidx.fragment:fragment:1.5.4] /home/tonetxo/.gradle/caches/9.2.1/transforms/10ee7c8ebfe8c3b5ad98c0fac7cdf90b/transformed/fragment-1.5.4/AndroidManifest.xml:17:1-24:12
+MERGED from [androidx.activity:activity:1.10.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/0d8c0db0bc7b6a6bb79f0e4ff31266e5/transformed/activity-1.10.0/AndroidManifest.xml:17:1-22:12
+MERGED from [androidx.activity:activity-ktx:1.10.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/a0e7a6b74913f4d9521a090e396ef742/transformed/activity-ktx-1.10.0/AndroidManifest.xml:2:1-7:12
+MERGED from [androidx.activity:activity-compose:1.10.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/a0c5b0d317ba972830074609b17e9177/transformed/activity-compose-1.10.0/AndroidManifest.xml:2:1-7:12
+MERGED from [androidx.coordinatorlayout:coordinatorlayout:1.1.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/7b46d25d07e8009b3d6ab692047f071f/transformed/coordinatorlayout-1.1.0/AndroidManifest.xml:17:1-24:12
+MERGED from [androidx.drawerlayout:drawerlayout:1.1.1] /home/tonetxo/.gradle/caches/9.2.1/transforms/8fd9e8494b076a62331a6342ea3f2a12/transformed/drawerlayout-1.1.1/AndroidManifest.xml:17:1-24:12
+MERGED from [androidx.transition:transition:1.5.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/0fd113c6c292a4920e9c023ea8ca53f6/transformed/transition-1.5.0/AndroidManifest.xml:2:1-7:12
+MERGED from [androidx.dynamicanimation:dynamicanimation:1.1.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/f00d643097212bca720856e537b7ae65/transformed/dynamicanimation-1.1.0/AndroidManifest.xml:2:1-7:12
+MERGED from [androidx.recyclerview:recyclerview:1.2.1] /home/tonetxo/.gradle/caches/9.2.1/transforms/a462b04be55e22cea43e1b04f6e854e8/transformed/recyclerview-1.2.1/AndroidManifest.xml:17:1-24:12
+MERGED from [androidx.vectordrawable:vectordrawable-animated:1.1.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/fee33d675c391959b8b598b93d10be5b/transformed/vectordrawable-animated-1.1.0/AndroidManifest.xml:17:1-24:12
+MERGED from [androidx.vectordrawable:vectordrawable:1.1.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/987fa44871f71ff80e8ab807dbb5f358/transformed/vectordrawable-1.1.0/AndroidManifest.xml:17:1-24:12
+MERGED from [androidx.emoji2:emoji2-views-helper:1.3.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/68adce127cd3ada6a820e4d972651e16/transformed/emoji2-views-helper-1.3.0/AndroidManifest.xml:2:1-7:12
+MERGED from [androidx.emoji2:emoji2:1.3.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/9435a5f91d45e55a516d2df6f61d85dd/transformed/emoji2-1.3.0/AndroidManifest.xml:17:1-35:12
+MERGED from [androidx.viewpager:viewpager:1.0.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/58ca4be99550dd15a5f4d112b07e20bc/transformed/viewpager-1.0.0/AndroidManifest.xml:17:1-22:12
+MERGED from [androidx.customview:customview:1.1.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/80874c2928bf9a592adf3b1cf68baae4/transformed/customview-1.1.0/AndroidManifest.xml:17:1-24:12
+MERGED from [androidx.autofill:autofill:1.0.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/34c693a0895554e705581eeb557f5753/transformed/autofill-1.0.0/AndroidManifest.xml:17:1-24:12
+MERGED from [androidx.graphics:graphics-path:1.0.1] /home/tonetxo/.gradle/caches/9.2.1/transforms/c3f87ffa6d826f570fa60b5598ac4b8f/transformed/graphics-path-1.0.1/AndroidManifest.xml:2:1-7:12
+MERGED from [androidx.loader:loader:1.0.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/3bce3f1009994b25e927e14749909ae4/transformed/loader-1.0.0/AndroidManifest.xml:17:1-22:12
+MERGED from [androidx.core:core:1.15.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/c6dc03d089feff507831419ce510fdd6/transformed/core-1.15.0/AndroidManifest.xml:17:1-30:12
+MERGED from [androidx.graphics:graphics-shapes-android:1.0.1] /home/tonetxo/.gradle/caches/9.2.1/transforms/d6e93d30dff3cf34e238455f280d15b0/transformed/graphics-shapes-release/AndroidManifest.xml:2:1-7:12
+MERGED from [androidx.savedstate:savedstate-ktx:1.2.1] /home/tonetxo/.gradle/caches/9.2.1/transforms/1a22d5c2c7adae84664174a5a570d3f7/transformed/savedstate-ktx-1.2.1/AndroidManifest.xml:17:1-22:12
+MERGED from [androidx.savedstate:savedstate:1.2.1] /home/tonetxo/.gradle/caches/9.2.1/transforms/d72020b1c6d229800b1db162530b2c69/transformed/savedstate-1.2.1/AndroidManifest.xml:17:1-22:12
+MERGED from [androidx.lifecycle:lifecycle-livedata-core-ktx:2.8.7] /home/tonetxo/.gradle/caches/9.2.1/transforms/3fe865fe2cadd68f0711828b945ba03e/transformed/lifecycle-livedata-core-ktx-2.8.7/AndroidManifest.xml:2:1-7:12
+MERGED from [androidx.lifecycle:lifecycle-livedata:2.8.7] /home/tonetxo/.gradle/caches/9.2.1/transforms/f10dbe487f68e60bda9cffd322c626b5/transformed/lifecycle-livedata-2.8.7/AndroidManifest.xml:17:1-22:12
+MERGED from [androidx.lifecycle:lifecycle-runtime-compose-android:2.8.7] /home/tonetxo/.gradle/caches/9.2.1/transforms/938114c769d64286eca80abe41b35eef/transformed/lifecycle-runtime-compose-release/AndroidManifest.xml:2:1-7:12
+MERGED from [androidx.lifecycle:lifecycle-process:2.8.7] /home/tonetxo/.gradle/caches/9.2.1/transforms/60af9a8fd4f6332e98c6f209d668647e/transformed/lifecycle-process-2.8.7/AndroidManifest.xml:17:1-35:12
+MERGED from [androidx.lifecycle:lifecycle-livedata-core:2.8.7] /home/tonetxo/.gradle/caches/9.2.1/transforms/7e40711fd548168401d40b98c27f9fb9/transformed/lifecycle-livedata-core-2.8.7/AndroidManifest.xml:17:1-22:12
+MERGED from [androidx.lifecycle:lifecycle-viewmodel:2.8.7] /home/tonetxo/.gradle/caches/9.2.1/transforms/c20555ae5bcf4feaf120ac9149ad8733/transformed/lifecycle-viewmodel-2.8.7/AndroidManifest.xml:2:1-5:12
+MERGED from [androidx.lifecycle:lifecycle-viewmodel-android:2.8.7] /home/tonetxo/.gradle/caches/9.2.1/transforms/0080689020911c262249d005bd665ddc/transformed/lifecycle-viewmodel-release/AndroidManifest.xml:17:1-22:12
+MERGED from [androidx.lifecycle:lifecycle-runtime-android:2.8.7] /home/tonetxo/.gradle/caches/9.2.1/transforms/8d1150dab0992323c31de160a681728e/transformed/lifecycle-runtime-release/AndroidManifest.xml:17:1-22:12
+MERGED from [androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7] /home/tonetxo/.gradle/caches/9.2.1/transforms/cda014c1d328032892667c1eafcd3554/transformed/lifecycle-viewmodel-ktx-2.8.7/AndroidManifest.xml:2:1-7:12
+MERGED from [androidx.lifecycle:lifecycle-runtime-ktx-android:2.8.7] /home/tonetxo/.gradle/caches/9.2.1/transforms/64ed64cae7d5456b9d6f31abb8fe2b09/transformed/lifecycle-runtime-ktx-release/AndroidManifest.xml:2:1-7:12
+MERGED from [androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.7] /home/tonetxo/.gradle/caches/9.2.1/transforms/39370d554d73fb3037d18d52a07b134f/transformed/lifecycle-viewmodel-savedstate-2.8.7/AndroidManifest.xml:17:1-22:12
+MERGED from [androidx.customview:customview-poolingcontainer:1.0.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/922de9cac2024d61c8e1addb2d5a9411/transformed/customview-poolingcontainer-1.0.0/AndroidManifest.xml:17:1-23:12
+MERGED from [androidx.core:core-ktx:1.15.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/663dd6093ff9c3f90c5bf512dd28f2dc/transformed/core-ktx-1.15.0/AndroidManifest.xml:2:1-7:12
+MERGED from [androidx.cardview:cardview:1.0.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/d6e731f5042952edbe9395fe93046e5a/transformed/cardview-1.0.0/AndroidManifest.xml:17:1-22:12
+MERGED from [androidx.interpolator:interpolator:1.0.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/07cd8a45fc2e97f5b4efd9409a513d43/transformed/interpolator-1.0.0/AndroidManifest.xml:17:1-22:12
+MERGED from [androidx.profileinstaller:profileinstaller:1.4.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/656a8810cfcbc4281b343097e4f675ab/transformed/profileinstaller-1.4.0/AndroidManifest.xml:17:1-55:12
+MERGED from [androidx.startup:startup-runtime:1.1.1] /home/tonetxo/.gradle/caches/9.2.1/transforms/25816db8e62b5132d95723b4f11e5b93/transformed/startup-runtime-1.1.1/AndroidManifest.xml:17:1-33:12
+MERGED from [androidx.tracing:tracing:1.2.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/ae69947ee13750c75890b1aac52e10b0/transformed/tracing-1.2.0/AndroidManifest.xml:17:1-22:12
+MERGED from [androidx.versionedparcelable:versionedparcelable:1.1.1] /home/tonetxo/.gradle/caches/9.2.1/transforms/f398df36eb2ed09eac037bd038baa09f/transformed/versionedparcelable-1.1.1/AndroidManifest.xml:17:1-27:12
+MERGED from [androidx.compose.runtime:runtime-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/1a8b0e7c70697475eebeb6ee57126195/transformed/runtime-release/AndroidManifest.xml:2:1-7:12
+MERGED from [androidx.compose.runtime:runtime-saveable-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/f60af316e8fc057b44dd08919bb8846c/transformed/runtime-saveable-release/AndroidManifest.xml:2:1-7:12
+MERGED from [androidx.cursoradapter:cursoradapter:1.0.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/1bd517f90ae9689ff0565a965024aa24/transformed/cursoradapter-1.0.0/AndroidManifest.xml:17:1-22:12
+MERGED from [androidx.arch.core:core-runtime:2.2.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/8146286bf684cd11c69e482d23d2073e/transformed/core-runtime-2.2.0/AndroidManifest.xml:17:1-22:12
+MERGED from [androidx.annotation:annotation-experimental:1.4.1] /home/tonetxo/.gradle/caches/9.2.1/transforms/489dba33bb14a30aa7079a0e79328eb9/transformed/annotation-experimental-1.4.1/AndroidManifest.xml:2:1-7:12
+MERGED from [com.google.oboe:oboe:1.9.3] /home/tonetxo/.gradle/caches/9.2.1/transforms/ed4638dc87733fccbd419e66d7651e8f/transformed/oboe-1.9.3/AndroidManifest.xml:1:1-3:12
+	package
+		INJECTED from /home/tonetxo/Desenvolvemento/SampleGal/app/src/main/AndroidManifest.xml
+	android:versionName
+		INJECTED from /home/tonetxo/Desenvolvemento/SampleGal/app/src/main/AndroidManifest.xml
+	android:versionCode
+		INJECTED from /home/tonetxo/Desenvolvemento/SampleGal/app/src/main/AndroidManifest.xml
+	xmlns:android
+		ADDED from /home/tonetxo/Desenvolvemento/SampleGal/app/src/main/AndroidManifest.xml:2:11-69
+uses-permission#android.permission.RECORD_AUDIO
+ADDED from /home/tonetxo/Desenvolvemento/SampleGal/app/src/main/AndroidManifest.xml:5:5-71
+	android:name
+		ADDED from /home/tonetxo/Desenvolvemento/SampleGal/app/src/main/AndroidManifest.xml:5:22-68
+uses-permission#android.permission.READ_MEDIA_AUDIO
+ADDED from /home/tonetxo/Desenvolvemento/SampleGal/app/src/main/AndroidManifest.xml:6:5-75
+	android:name
+		ADDED from /home/tonetxo/Desenvolvemento/SampleGal/app/src/main/AndroidManifest.xml:6:22-72
+uses-permission#android.permission.READ_EXTERNAL_STORAGE
+ADDED from /home/tonetxo/Desenvolvemento/SampleGal/app/src/main/AndroidManifest.xml:7:5-8:38
+	android:maxSdkVersion
+		ADDED from /home/tonetxo/Desenvolvemento/SampleGal/app/src/main/AndroidManifest.xml:8:9-35
+	android:name
+		ADDED from /home/tonetxo/Desenvolvemento/SampleGal/app/src/main/AndroidManifest.xml:7:22-77
+uses-feature#android.hardware.audio.output
+ADDED from /home/tonetxo/Desenvolvemento/SampleGal/app/src/main/AndroidManifest.xml:11:5-13:35
+	android:required
+		ADDED from /home/tonetxo/Desenvolvemento/SampleGal/app/src/main/AndroidManifest.xml:13:9-32
+	android:name
+		ADDED from /home/tonetxo/Desenvolvemento/SampleGal/app/src/main/AndroidManifest.xml:12:9-53
+uses-feature#android.hardware.microphone
+ADDED from /home/tonetxo/Desenvolvemento/SampleGal/app/src/main/AndroidManifest.xml:14:5-16:36
+	android:required
+		ADDED from /home/tonetxo/Desenvolvemento/SampleGal/app/src/main/AndroidManifest.xml:16:9-33
+	android:name
+		ADDED from /home/tonetxo/Desenvolvemento/SampleGal/app/src/main/AndroidManifest.xml:15:9-51
+application
+ADDED from /home/tonetxo/Desenvolvemento/SampleGal/app/src/main/AndroidManifest.xml:18:5-37:19
+INJECTED from /home/tonetxo/Desenvolvemento/SampleGal/app/src/main/AndroidManifest.xml:18:5-37:19
+MERGED from [com.google.android.material:material:1.13.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/2877bd6820ac2470faf8189c20c39194/transformed/material-1.13.0/AndroidManifest.xml:22:5-20
+MERGED from [com.google.android.material:material:1.13.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/2877bd6820ac2470faf8189c20c39194/transformed/material-1.13.0/AndroidManifest.xml:22:5-20
+MERGED from [androidx.compose.ui:ui-tooling-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/57079d7b29791fc5593f11d67749b88f/transformed/ui-tooling-release/AndroidManifest.xml:22:5-26:19
+MERGED from [androidx.compose.ui:ui-tooling-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/57079d7b29791fc5593f11d67749b88f/transformed/ui-tooling-release/AndroidManifest.xml:22:5-26:19
+MERGED from [androidx.compose.ui:ui-test-manifest:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/2a25f9d35dd545616acf39b5380f4bee/transformed/ui-test-manifest-1.7.6/AndroidManifest.xml:22:5-26:19
+MERGED from [androidx.compose.ui:ui-test-manifest:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/2a25f9d35dd545616acf39b5380f4bee/transformed/ui-test-manifest-1.7.6/AndroidManifest.xml:22:5-26:19
+MERGED from [androidx.constraintlayout:constraintlayout:2.1.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/92dd7284ff326364aa1490947606eaf9/transformed/constraintlayout-2.1.0/AndroidManifest.xml:9:5-20
+MERGED from [androidx.constraintlayout:constraintlayout:2.1.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/92dd7284ff326364aa1490947606eaf9/transformed/constraintlayout-2.1.0/AndroidManifest.xml:9:5-20
+MERGED from [androidx.emoji2:emoji2:1.3.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/9435a5f91d45e55a516d2df6f61d85dd/transformed/emoji2-1.3.0/AndroidManifest.xml:23:5-33:19
+MERGED from [androidx.emoji2:emoji2:1.3.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/9435a5f91d45e55a516d2df6f61d85dd/transformed/emoji2-1.3.0/AndroidManifest.xml:23:5-33:19
+MERGED from [androidx.core:core:1.15.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/c6dc03d089feff507831419ce510fdd6/transformed/core-1.15.0/AndroidManifest.xml:28:5-89
+MERGED from [androidx.core:core:1.15.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/c6dc03d089feff507831419ce510fdd6/transformed/core-1.15.0/AndroidManifest.xml:28:5-89
+MERGED from [androidx.lifecycle:lifecycle-process:2.8.7] /home/tonetxo/.gradle/caches/9.2.1/transforms/60af9a8fd4f6332e98c6f209d668647e/transformed/lifecycle-process-2.8.7/AndroidManifest.xml:23:5-33:19
+MERGED from [androidx.lifecycle:lifecycle-process:2.8.7] /home/tonetxo/.gradle/caches/9.2.1/transforms/60af9a8fd4f6332e98c6f209d668647e/transformed/lifecycle-process-2.8.7/AndroidManifest.xml:23:5-33:19
+MERGED from [androidx.profileinstaller:profileinstaller:1.4.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/656a8810cfcbc4281b343097e4f675ab/transformed/profileinstaller-1.4.0/AndroidManifest.xml:23:5-53:19
+MERGED from [androidx.profileinstaller:profileinstaller:1.4.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/656a8810cfcbc4281b343097e4f675ab/transformed/profileinstaller-1.4.0/AndroidManifest.xml:23:5-53:19
+MERGED from [androidx.startup:startup-runtime:1.1.1] /home/tonetxo/.gradle/caches/9.2.1/transforms/25816db8e62b5132d95723b4f11e5b93/transformed/startup-runtime-1.1.1/AndroidManifest.xml:25:5-31:19
+MERGED from [androidx.startup:startup-runtime:1.1.1] /home/tonetxo/.gradle/caches/9.2.1/transforms/25816db8e62b5132d95723b4f11e5b93/transformed/startup-runtime-1.1.1/AndroidManifest.xml:25:5-31:19
+MERGED from [androidx.versionedparcelable:versionedparcelable:1.1.1] /home/tonetxo/.gradle/caches/9.2.1/transforms/f398df36eb2ed09eac037bd038baa09f/transformed/versionedparcelable-1.1.1/AndroidManifest.xml:24:5-25:19
+MERGED from [androidx.versionedparcelable:versionedparcelable:1.1.1] /home/tonetxo/.gradle/caches/9.2.1/transforms/f398df36eb2ed09eac037bd038baa09f/transformed/versionedparcelable-1.1.1/AndroidManifest.xml:24:5-25:19
+	android:extractNativeLibs
+		INJECTED from /home/tonetxo/Desenvolvemento/SampleGal/app/src/main/AndroidManifest.xml
+	android:appComponentFactory
+		ADDED from [androidx.core:core:1.15.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/c6dc03d089feff507831419ce510fdd6/transformed/core-1.15.0/AndroidManifest.xml:28:18-86
+	android:supportsRtl
+		ADDED from /home/tonetxo/Desenvolvemento/SampleGal/app/src/main/AndroidManifest.xml:23:9-35
+	android:label
+		ADDED from /home/tonetxo/Desenvolvemento/SampleGal/app/src/main/AndroidManifest.xml:21:9-41
+	android:roundIcon
+		ADDED from /home/tonetxo/Desenvolvemento/SampleGal/app/src/main/AndroidManifest.xml:22:9-62
+	android:icon
+		ADDED from /home/tonetxo/Desenvolvemento/SampleGal/app/src/main/AndroidManifest.xml:20:9-57
+	android:allowBackup
+		ADDED from /home/tonetxo/Desenvolvemento/SampleGal/app/src/main/AndroidManifest.xml:19:9-35
+	android:theme
+		ADDED from /home/tonetxo/Desenvolvemento/SampleGal/app/src/main/AndroidManifest.xml:24:9-47
+activity#com.samplegal.MainActivity
+ADDED from /home/tonetxo/Desenvolvemento/SampleGal/app/src/main/AndroidManifest.xml:26:9-35:20
+	android:screenOrientation
+		ADDED from /home/tonetxo/Desenvolvemento/SampleGal/app/src/main/AndroidManifest.xml:29:13-49
+	android:exported
+		ADDED from /home/tonetxo/Desenvolvemento/SampleGal/app/src/main/AndroidManifest.xml:28:13-36
+	android:configChanges
+		ADDED from /home/tonetxo/Desenvolvemento/SampleGal/app/src/main/AndroidManifest.xml:30:13-74
+	android:name
+		ADDED from /home/tonetxo/Desenvolvemento/SampleGal/app/src/main/AndroidManifest.xml:27:13-41
+intent-filter#action:name:android.intent.action.MAIN+category:name:android.intent.category.LAUNCHER
+ADDED from /home/tonetxo/Desenvolvemento/SampleGal/app/src/main/AndroidManifest.xml:31:13-34:29
+action#android.intent.action.MAIN
+ADDED from /home/tonetxo/Desenvolvemento/SampleGal/app/src/main/AndroidManifest.xml:32:17-69
+	android:name
+		ADDED from /home/tonetxo/Desenvolvemento/SampleGal/app/src/main/AndroidManifest.xml:32:25-66
+category#android.intent.category.LAUNCHER
+ADDED from /home/tonetxo/Desenvolvemento/SampleGal/app/src/main/AndroidManifest.xml:33:17-77
+	android:name
+		ADDED from /home/tonetxo/Desenvolvemento/SampleGal/app/src/main/AndroidManifest.xml:33:27-74
+uses-sdk
+INJECTED from /home/tonetxo/Desenvolvemento/SampleGal/app/src/main/AndroidManifest.xml reason: use-sdk injection requested
+INJECTED from /home/tonetxo/Desenvolvemento/SampleGal/app/src/main/AndroidManifest.xml
+INJECTED from /home/tonetxo/Desenvolvemento/SampleGal/app/src/main/AndroidManifest.xml
+MERGED from [com.google.android.material:material:1.13.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/2877bd6820ac2470faf8189c20c39194/transformed/material-1.13.0/AndroidManifest.xml:20:5-44
+MERGED from [com.google.android.material:material:1.13.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/2877bd6820ac2470faf8189c20c39194/transformed/material-1.13.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.compose.material3:material3-android:1.3.1] /home/tonetxo/.gradle/caches/9.2.1/transforms/828e7a93494133bc7e74a98b735c8ce2/transformed/material3-release/AndroidManifest.xml:20:5-44
+MERGED from [androidx.compose.material3:material3-android:1.3.1] /home/tonetxo/.gradle/caches/9.2.1/transforms/828e7a93494133bc7e74a98b735c8ce2/transformed/material3-release/AndroidManifest.xml:20:5-44
+MERGED from [androidx.compose.material:material-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/ed3a8ee405ef3312c2038d4a8d719692/transformed/material-release/AndroidManifest.xml:5:5-44
+MERGED from [androidx.compose.material:material-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/ed3a8ee405ef3312c2038d4a8d719692/transformed/material-release/AndroidManifest.xml:5:5-44
+MERGED from [androidx.compose.material:material-ripple-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/f0dab1a13f1b62985a3225ae3f008221/transformed/material-ripple-release/AndroidManifest.xml:5:5-44
+MERGED from [androidx.compose.material:material-ripple-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/f0dab1a13f1b62985a3225ae3f008221/transformed/material-ripple-release/AndroidManifest.xml:5:5-44
+MERGED from [androidx.compose.foundation:foundation-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/70d96aeb93a1bd6d26f274ea6b677184/transformed/foundation-release/AndroidManifest.xml:5:5-44
+MERGED from [androidx.compose.foundation:foundation-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/70d96aeb93a1bd6d26f274ea6b677184/transformed/foundation-release/AndroidManifest.xml:5:5-44
+MERGED from [androidx.compose.animation:animation-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/902a218e66b482dc6f8cb1143469e57d/transformed/animation-release/AndroidManifest.xml:5:5-44
+MERGED from [androidx.compose.animation:animation-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/902a218e66b482dc6f8cb1143469e57d/transformed/animation-release/AndroidManifest.xml:5:5-44
+MERGED from [androidx.compose.foundation:foundation-layout-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/bcc523bb1caf09e85a32cea26252d286/transformed/foundation-layout-release/AndroidManifest.xml:5:5-44
+MERGED from [androidx.compose.foundation:foundation-layout-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/bcc523bb1caf09e85a32cea26252d286/transformed/foundation-layout-release/AndroidManifest.xml:5:5-44
+MERGED from [androidx.compose.animation:animation-core-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/0fbd178fc40bd433a0bae34e5c75aa25/transformed/animation-core-release/AndroidManifest.xml:5:5-44
+MERGED from [androidx.compose.animation:animation-core-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/0fbd178fc40bd433a0bae34e5c75aa25/transformed/animation-core-release/AndroidManifest.xml:5:5-44
+MERGED from [androidx.compose.ui:ui-tooling-data-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/024d00314e0f85a4748eb67ea4d28087/transformed/ui-tooling-data-release/AndroidManifest.xml:5:5-44
+MERGED from [androidx.compose.ui:ui-tooling-data-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/024d00314e0f85a4748eb67ea4d28087/transformed/ui-tooling-data-release/AndroidManifest.xml:5:5-44
+MERGED from [androidx.compose.ui:ui-unit-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/50c575c220f49eed25dfd60194d9a472/transformed/ui-unit-release/AndroidManifest.xml:5:5-44
+MERGED from [androidx.compose.ui:ui-unit-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/50c575c220f49eed25dfd60194d9a472/transformed/ui-unit-release/AndroidManifest.xml:5:5-44
+MERGED from [androidx.compose.ui:ui-geometry-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/02bf61fb4b2964bf5ec6742c01a5ca9f/transformed/ui-geometry-release/AndroidManifest.xml:5:5-44
+MERGED from [androidx.compose.ui:ui-geometry-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/02bf61fb4b2964bf5ec6742c01a5ca9f/transformed/ui-geometry-release/AndroidManifest.xml:5:5-44
+MERGED from [androidx.compose.ui:ui-util-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/872923e326d91e26b950be8c81ce61e6/transformed/ui-util-release/AndroidManifest.xml:5:5-44
+MERGED from [androidx.compose.ui:ui-util-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/872923e326d91e26b950be8c81ce61e6/transformed/ui-util-release/AndroidManifest.xml:5:5-44
+MERGED from [androidx.compose.ui:ui-text-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/c196320f7341cf09ece9f27cd103c5f9/transformed/ui-text-release/AndroidManifest.xml:5:5-44
+MERGED from [androidx.compose.ui:ui-text-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/c196320f7341cf09ece9f27cd103c5f9/transformed/ui-text-release/AndroidManifest.xml:5:5-44
+MERGED from [androidx.compose.ui:ui-tooling-preview-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/48cd240bd73a82462523f083629efdb8/transformed/ui-tooling-preview-release/AndroidManifest.xml:20:5-44
+MERGED from [androidx.compose.ui:ui-tooling-preview-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/48cd240bd73a82462523f083629efdb8/transformed/ui-tooling-preview-release/AndroidManifest.xml:20:5-44
+MERGED from [androidx.compose.ui:ui-tooling-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/57079d7b29791fc5593f11d67749b88f/transformed/ui-tooling-release/AndroidManifest.xml:20:5-44
+MERGED from [androidx.compose.ui:ui-tooling-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/57079d7b29791fc5593f11d67749b88f/transformed/ui-tooling-release/AndroidManifest.xml:20:5-44
+MERGED from [androidx.compose.ui:ui-graphics-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/f5b6ce92914d8e758daab2759bc5b0a2/transformed/ui-graphics-release/AndroidManifest.xml:5:5-44
+MERGED from [androidx.compose.ui:ui-graphics-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/f5b6ce92914d8e758daab2759bc5b0a2/transformed/ui-graphics-release/AndroidManifest.xml:5:5-44
+MERGED from [androidx.compose.material:material-icons-core-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/e9318c95075efa0ecc5c3b4773c4eea4/transformed/material-icons-core-release/AndroidManifest.xml:5:5-44
+MERGED from [androidx.compose.material:material-icons-core-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/e9318c95075efa0ecc5c3b4773c4eea4/transformed/material-icons-core-release/AndroidManifest.xml:5:5-44
+MERGED from [androidx.compose.ui:ui-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/2429dfe7940eee9033a6c0f8c7e09526/transformed/ui-release/AndroidManifest.xml:5:5-44
+MERGED from [androidx.compose.ui:ui-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/2429dfe7940eee9033a6c0f8c7e09526/transformed/ui-release/AndroidManifest.xml:5:5-44
+MERGED from [androidx.compose.ui:ui-test-manifest:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/2a25f9d35dd545616acf39b5380f4bee/transformed/ui-test-manifest-1.7.6/AndroidManifest.xml:20:5-44
+MERGED from [androidx.compose.ui:ui-test-manifest:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/2a25f9d35dd545616acf39b5380f4bee/transformed/ui-test-manifest-1.7.6/AndroidManifest.xml:20:5-44
+MERGED from [androidx.constraintlayout:constraintlayout:2.1.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/92dd7284ff326364aa1490947606eaf9/transformed/constraintlayout-2.1.0/AndroidManifest.xml:5:5-7:41
+MERGED from [androidx.constraintlayout:constraintlayout:2.1.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/92dd7284ff326364aa1490947606eaf9/transformed/constraintlayout-2.1.0/AndroidManifest.xml:5:5-7:41
+MERGED from [androidx.appcompat:appcompat-resources:1.7.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/30873542e523c06121195e8ea46762f3/transformed/appcompat-resources-1.7.0/AndroidManifest.xml:5:5-44
+MERGED from [androidx.appcompat:appcompat-resources:1.7.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/30873542e523c06121195e8ea46762f3/transformed/appcompat-resources-1.7.0/AndroidManifest.xml:5:5-44
+MERGED from [androidx.appcompat:appcompat:1.7.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/c4ef6fc3c22457f5a48b3ed92b2c18b0/transformed/appcompat-1.7.0/AndroidManifest.xml:5:5-44
+MERGED from [androidx.appcompat:appcompat:1.7.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/c4ef6fc3c22457f5a48b3ed92b2c18b0/transformed/appcompat-1.7.0/AndroidManifest.xml:5:5-44
+MERGED from [androidx.viewpager2:viewpager2:1.0.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/dc8123e4ea4ee932ca14e68690df5986/transformed/viewpager2-1.0.0/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.viewpager2:viewpager2:1.0.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/dc8123e4ea4ee932ca14e68690df5986/transformed/viewpager2-1.0.0/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.fragment:fragment:1.5.4] /home/tonetxo/.gradle/caches/9.2.1/transforms/10ee7c8ebfe8c3b5ad98c0fac7cdf90b/transformed/fragment-1.5.4/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.fragment:fragment:1.5.4] /home/tonetxo/.gradle/caches/9.2.1/transforms/10ee7c8ebfe8c3b5ad98c0fac7cdf90b/transformed/fragment-1.5.4/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.activity:activity:1.10.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/0d8c0db0bc7b6a6bb79f0e4ff31266e5/transformed/activity-1.10.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.activity:activity:1.10.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/0d8c0db0bc7b6a6bb79f0e4ff31266e5/transformed/activity-1.10.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.activity:activity-ktx:1.10.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/a0e7a6b74913f4d9521a090e396ef742/transformed/activity-ktx-1.10.0/AndroidManifest.xml:5:5-44
+MERGED from [androidx.activity:activity-ktx:1.10.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/a0e7a6b74913f4d9521a090e396ef742/transformed/activity-ktx-1.10.0/AndroidManifest.xml:5:5-44
+MERGED from [androidx.activity:activity-compose:1.10.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/a0c5b0d317ba972830074609b17e9177/transformed/activity-compose-1.10.0/AndroidManifest.xml:5:5-44
+MERGED from [androidx.activity:activity-compose:1.10.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/a0c5b0d317ba972830074609b17e9177/transformed/activity-compose-1.10.0/AndroidManifest.xml:5:5-44
+MERGED from [androidx.coordinatorlayout:coordinatorlayout:1.1.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/7b46d25d07e8009b3d6ab692047f071f/transformed/coordinatorlayout-1.1.0/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.coordinatorlayout:coordinatorlayout:1.1.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/7b46d25d07e8009b3d6ab692047f071f/transformed/coordinatorlayout-1.1.0/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.drawerlayout:drawerlayout:1.1.1] /home/tonetxo/.gradle/caches/9.2.1/transforms/8fd9e8494b076a62331a6342ea3f2a12/transformed/drawerlayout-1.1.1/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.drawerlayout:drawerlayout:1.1.1] /home/tonetxo/.gradle/caches/9.2.1/transforms/8fd9e8494b076a62331a6342ea3f2a12/transformed/drawerlayout-1.1.1/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.transition:transition:1.5.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/0fd113c6c292a4920e9c023ea8ca53f6/transformed/transition-1.5.0/AndroidManifest.xml:5:5-44
+MERGED from [androidx.transition:transition:1.5.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/0fd113c6c292a4920e9c023ea8ca53f6/transformed/transition-1.5.0/AndroidManifest.xml:5:5-44
+MERGED from [androidx.dynamicanimation:dynamicanimation:1.1.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/f00d643097212bca720856e537b7ae65/transformed/dynamicanimation-1.1.0/AndroidManifest.xml:5:5-44
+MERGED from [androidx.dynamicanimation:dynamicanimation:1.1.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/f00d643097212bca720856e537b7ae65/transformed/dynamicanimation-1.1.0/AndroidManifest.xml:5:5-44
+MERGED from [androidx.recyclerview:recyclerview:1.2.1] /home/tonetxo/.gradle/caches/9.2.1/transforms/a462b04be55e22cea43e1b04f6e854e8/transformed/recyclerview-1.2.1/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.recyclerview:recyclerview:1.2.1] /home/tonetxo/.gradle/caches/9.2.1/transforms/a462b04be55e22cea43e1b04f6e854e8/transformed/recyclerview-1.2.1/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.vectordrawable:vectordrawable-animated:1.1.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/fee33d675c391959b8b598b93d10be5b/transformed/vectordrawable-animated-1.1.0/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.vectordrawable:vectordrawable-animated:1.1.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/fee33d675c391959b8b598b93d10be5b/transformed/vectordrawable-animated-1.1.0/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.vectordrawable:vectordrawable:1.1.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/987fa44871f71ff80e8ab807dbb5f358/transformed/vectordrawable-1.1.0/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.vectordrawable:vectordrawable:1.1.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/987fa44871f71ff80e8ab807dbb5f358/transformed/vectordrawable-1.1.0/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.emoji2:emoji2-views-helper:1.3.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/68adce127cd3ada6a820e4d972651e16/transformed/emoji2-views-helper-1.3.0/AndroidManifest.xml:5:5-44
+MERGED from [androidx.emoji2:emoji2-views-helper:1.3.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/68adce127cd3ada6a820e4d972651e16/transformed/emoji2-views-helper-1.3.0/AndroidManifest.xml:5:5-44
+MERGED from [androidx.emoji2:emoji2:1.3.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/9435a5f91d45e55a516d2df6f61d85dd/transformed/emoji2-1.3.0/AndroidManifest.xml:21:5-44
+MERGED from [androidx.emoji2:emoji2:1.3.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/9435a5f91d45e55a516d2df6f61d85dd/transformed/emoji2-1.3.0/AndroidManifest.xml:21:5-44
+MERGED from [androidx.viewpager:viewpager:1.0.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/58ca4be99550dd15a5f4d112b07e20bc/transformed/viewpager-1.0.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.viewpager:viewpager:1.0.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/58ca4be99550dd15a5f4d112b07e20bc/transformed/viewpager-1.0.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.customview:customview:1.1.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/80874c2928bf9a592adf3b1cf68baae4/transformed/customview-1.1.0/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.customview:customview:1.1.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/80874c2928bf9a592adf3b1cf68baae4/transformed/customview-1.1.0/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.autofill:autofill:1.0.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/34c693a0895554e705581eeb557f5753/transformed/autofill-1.0.0/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.autofill:autofill:1.0.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/34c693a0895554e705581eeb557f5753/transformed/autofill-1.0.0/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.graphics:graphics-path:1.0.1] /home/tonetxo/.gradle/caches/9.2.1/transforms/c3f87ffa6d826f570fa60b5598ac4b8f/transformed/graphics-path-1.0.1/AndroidManifest.xml:5:5-44
+MERGED from [androidx.graphics:graphics-path:1.0.1] /home/tonetxo/.gradle/caches/9.2.1/transforms/c3f87ffa6d826f570fa60b5598ac4b8f/transformed/graphics-path-1.0.1/AndroidManifest.xml:5:5-44
+MERGED from [androidx.loader:loader:1.0.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/3bce3f1009994b25e927e14749909ae4/transformed/loader-1.0.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.loader:loader:1.0.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/3bce3f1009994b25e927e14749909ae4/transformed/loader-1.0.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.core:core:1.15.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/c6dc03d089feff507831419ce510fdd6/transformed/core-1.15.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.core:core:1.15.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/c6dc03d089feff507831419ce510fdd6/transformed/core-1.15.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.graphics:graphics-shapes-android:1.0.1] /home/tonetxo/.gradle/caches/9.2.1/transforms/d6e93d30dff3cf34e238455f280d15b0/transformed/graphics-shapes-release/AndroidManifest.xml:5:5-44
+MERGED from [androidx.graphics:graphics-shapes-android:1.0.1] /home/tonetxo/.gradle/caches/9.2.1/transforms/d6e93d30dff3cf34e238455f280d15b0/transformed/graphics-shapes-release/AndroidManifest.xml:5:5-44
+MERGED from [androidx.savedstate:savedstate-ktx:1.2.1] /home/tonetxo/.gradle/caches/9.2.1/transforms/1a22d5c2c7adae84664174a5a570d3f7/transformed/savedstate-ktx-1.2.1/AndroidManifest.xml:20:5-44
+MERGED from [androidx.savedstate:savedstate-ktx:1.2.1] /home/tonetxo/.gradle/caches/9.2.1/transforms/1a22d5c2c7adae84664174a5a570d3f7/transformed/savedstate-ktx-1.2.1/AndroidManifest.xml:20:5-44
+MERGED from [androidx.savedstate:savedstate:1.2.1] /home/tonetxo/.gradle/caches/9.2.1/transforms/d72020b1c6d229800b1db162530b2c69/transformed/savedstate-1.2.1/AndroidManifest.xml:20:5-44
+MERGED from [androidx.savedstate:savedstate:1.2.1] /home/tonetxo/.gradle/caches/9.2.1/transforms/d72020b1c6d229800b1db162530b2c69/transformed/savedstate-1.2.1/AndroidManifest.xml:20:5-44
+MERGED from [androidx.lifecycle:lifecycle-livedata-core-ktx:2.8.7] /home/tonetxo/.gradle/caches/9.2.1/transforms/3fe865fe2cadd68f0711828b945ba03e/transformed/lifecycle-livedata-core-ktx-2.8.7/AndroidManifest.xml:5:5-44
+MERGED from [androidx.lifecycle:lifecycle-livedata-core-ktx:2.8.7] /home/tonetxo/.gradle/caches/9.2.1/transforms/3fe865fe2cadd68f0711828b945ba03e/transformed/lifecycle-livedata-core-ktx-2.8.7/AndroidManifest.xml:5:5-44
+MERGED from [androidx.lifecycle:lifecycle-livedata:2.8.7] /home/tonetxo/.gradle/caches/9.2.1/transforms/f10dbe487f68e60bda9cffd322c626b5/transformed/lifecycle-livedata-2.8.7/AndroidManifest.xml:20:5-44
+MERGED from [androidx.lifecycle:lifecycle-livedata:2.8.7] /home/tonetxo/.gradle/caches/9.2.1/transforms/f10dbe487f68e60bda9cffd322c626b5/transformed/lifecycle-livedata-2.8.7/AndroidManifest.xml:20:5-44
+MERGED from [androidx.lifecycle:lifecycle-runtime-compose-android:2.8.7] /home/tonetxo/.gradle/caches/9.2.1/transforms/938114c769d64286eca80abe41b35eef/transformed/lifecycle-runtime-compose-release/AndroidManifest.xml:5:5-44
+MERGED from [androidx.lifecycle:lifecycle-runtime-compose-android:2.8.7] /home/tonetxo/.gradle/caches/9.2.1/transforms/938114c769d64286eca80abe41b35eef/transformed/lifecycle-runtime-compose-release/AndroidManifest.xml:5:5-44
+MERGED from [androidx.lifecycle:lifecycle-process:2.8.7] /home/tonetxo/.gradle/caches/9.2.1/transforms/60af9a8fd4f6332e98c6f209d668647e/transformed/lifecycle-process-2.8.7/AndroidManifest.xml:21:5-44
+MERGED from [androidx.lifecycle:lifecycle-process:2.8.7] /home/tonetxo/.gradle/caches/9.2.1/transforms/60af9a8fd4f6332e98c6f209d668647e/transformed/lifecycle-process-2.8.7/AndroidManifest.xml:21:5-44
+MERGED from [androidx.lifecycle:lifecycle-livedata-core:2.8.7] /home/tonetxo/.gradle/caches/9.2.1/transforms/7e40711fd548168401d40b98c27f9fb9/transformed/lifecycle-livedata-core-2.8.7/AndroidManifest.xml:20:5-44
+MERGED from [androidx.lifecycle:lifecycle-livedata-core:2.8.7] /home/tonetxo/.gradle/caches/9.2.1/transforms/7e40711fd548168401d40b98c27f9fb9/transformed/lifecycle-livedata-core-2.8.7/AndroidManifest.xml:20:5-44
+MERGED from [androidx.lifecycle:lifecycle-viewmodel:2.8.7] /home/tonetxo/.gradle/caches/9.2.1/transforms/c20555ae5bcf4feaf120ac9149ad8733/transformed/lifecycle-viewmodel-2.8.7/AndroidManifest.xml:4:5-43
+MERGED from [androidx.lifecycle:lifecycle-viewmodel:2.8.7] /home/tonetxo/.gradle/caches/9.2.1/transforms/c20555ae5bcf4feaf120ac9149ad8733/transformed/lifecycle-viewmodel-2.8.7/AndroidManifest.xml:4:5-43
+MERGED from [androidx.lifecycle:lifecycle-viewmodel-android:2.8.7] /home/tonetxo/.gradle/caches/9.2.1/transforms/0080689020911c262249d005bd665ddc/transformed/lifecycle-viewmodel-release/AndroidManifest.xml:20:5-44
+MERGED from [androidx.lifecycle:lifecycle-viewmodel-android:2.8.7] /home/tonetxo/.gradle/caches/9.2.1/transforms/0080689020911c262249d005bd665ddc/transformed/lifecycle-viewmodel-release/AndroidManifest.xml:20:5-44
+MERGED from [androidx.lifecycle:lifecycle-runtime-android:2.8.7] /home/tonetxo/.gradle/caches/9.2.1/transforms/8d1150dab0992323c31de160a681728e/transformed/lifecycle-runtime-release/AndroidManifest.xml:20:5-44
+MERGED from [androidx.lifecycle:lifecycle-runtime-android:2.8.7] /home/tonetxo/.gradle/caches/9.2.1/transforms/8d1150dab0992323c31de160a681728e/transformed/lifecycle-runtime-release/AndroidManifest.xml:20:5-44
+MERGED from [androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7] /home/tonetxo/.gradle/caches/9.2.1/transforms/cda014c1d328032892667c1eafcd3554/transformed/lifecycle-viewmodel-ktx-2.8.7/AndroidManifest.xml:5:5-44
+MERGED from [androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7] /home/tonetxo/.gradle/caches/9.2.1/transforms/cda014c1d328032892667c1eafcd3554/transformed/lifecycle-viewmodel-ktx-2.8.7/AndroidManifest.xml:5:5-44
+MERGED from [androidx.lifecycle:lifecycle-runtime-ktx-android:2.8.7] /home/tonetxo/.gradle/caches/9.2.1/transforms/64ed64cae7d5456b9d6f31abb8fe2b09/transformed/lifecycle-runtime-ktx-release/AndroidManifest.xml:5:5-44
+MERGED from [androidx.lifecycle:lifecycle-runtime-ktx-android:2.8.7] /home/tonetxo/.gradle/caches/9.2.1/transforms/64ed64cae7d5456b9d6f31abb8fe2b09/transformed/lifecycle-runtime-ktx-release/AndroidManifest.xml:5:5-44
+MERGED from [androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.7] /home/tonetxo/.gradle/caches/9.2.1/transforms/39370d554d73fb3037d18d52a07b134f/transformed/lifecycle-viewmodel-savedstate-2.8.7/AndroidManifest.xml:20:5-44
+MERGED from [androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.7] /home/tonetxo/.gradle/caches/9.2.1/transforms/39370d554d73fb3037d18d52a07b134f/transformed/lifecycle-viewmodel-savedstate-2.8.7/AndroidManifest.xml:20:5-44
+MERGED from [androidx.customview:customview-poolingcontainer:1.0.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/922de9cac2024d61c8e1addb2d5a9411/transformed/customview-poolingcontainer-1.0.0/AndroidManifest.xml:20:5-21:38
+MERGED from [androidx.customview:customview-poolingcontainer:1.0.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/922de9cac2024d61c8e1addb2d5a9411/transformed/customview-poolingcontainer-1.0.0/AndroidManifest.xml:20:5-21:38
+MERGED from [androidx.core:core-ktx:1.15.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/663dd6093ff9c3f90c5bf512dd28f2dc/transformed/core-ktx-1.15.0/AndroidManifest.xml:5:5-44
+MERGED from [androidx.core:core-ktx:1.15.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/663dd6093ff9c3f90c5bf512dd28f2dc/transformed/core-ktx-1.15.0/AndroidManifest.xml:5:5-44
+MERGED from [androidx.cardview:cardview:1.0.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/d6e731f5042952edbe9395fe93046e5a/transformed/cardview-1.0.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.cardview:cardview:1.0.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/d6e731f5042952edbe9395fe93046e5a/transformed/cardview-1.0.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.interpolator:interpolator:1.0.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/07cd8a45fc2e97f5b4efd9409a513d43/transformed/interpolator-1.0.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.interpolator:interpolator:1.0.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/07cd8a45fc2e97f5b4efd9409a513d43/transformed/interpolator-1.0.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.profileinstaller:profileinstaller:1.4.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/656a8810cfcbc4281b343097e4f675ab/transformed/profileinstaller-1.4.0/AndroidManifest.xml:21:5-44
+MERGED from [androidx.profileinstaller:profileinstaller:1.4.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/656a8810cfcbc4281b343097e4f675ab/transformed/profileinstaller-1.4.0/AndroidManifest.xml:21:5-44
+MERGED from [androidx.startup:startup-runtime:1.1.1] /home/tonetxo/.gradle/caches/9.2.1/transforms/25816db8e62b5132d95723b4f11e5b93/transformed/startup-runtime-1.1.1/AndroidManifest.xml:21:5-23:41
+MERGED from [androidx.startup:startup-runtime:1.1.1] /home/tonetxo/.gradle/caches/9.2.1/transforms/25816db8e62b5132d95723b4f11e5b93/transformed/startup-runtime-1.1.1/AndroidManifest.xml:21:5-23:41
+MERGED from [androidx.tracing:tracing:1.2.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/ae69947ee13750c75890b1aac52e10b0/transformed/tracing-1.2.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.tracing:tracing:1.2.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/ae69947ee13750c75890b1aac52e10b0/transformed/tracing-1.2.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.versionedparcelable:versionedparcelable:1.1.1] /home/tonetxo/.gradle/caches/9.2.1/transforms/f398df36eb2ed09eac037bd038baa09f/transformed/versionedparcelable-1.1.1/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.versionedparcelable:versionedparcelable:1.1.1] /home/tonetxo/.gradle/caches/9.2.1/transforms/f398df36eb2ed09eac037bd038baa09f/transformed/versionedparcelable-1.1.1/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.compose.runtime:runtime-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/1a8b0e7c70697475eebeb6ee57126195/transformed/runtime-release/AndroidManifest.xml:5:5-44
+MERGED from [androidx.compose.runtime:runtime-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/1a8b0e7c70697475eebeb6ee57126195/transformed/runtime-release/AndroidManifest.xml:5:5-44
+MERGED from [androidx.compose.runtime:runtime-saveable-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/f60af316e8fc057b44dd08919bb8846c/transformed/runtime-saveable-release/AndroidManifest.xml:5:5-44
+MERGED from [androidx.compose.runtime:runtime-saveable-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/f60af316e8fc057b44dd08919bb8846c/transformed/runtime-saveable-release/AndroidManifest.xml:5:5-44
+MERGED from [androidx.cursoradapter:cursoradapter:1.0.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/1bd517f90ae9689ff0565a965024aa24/transformed/cursoradapter-1.0.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.cursoradapter:cursoradapter:1.0.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/1bd517f90ae9689ff0565a965024aa24/transformed/cursoradapter-1.0.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.arch.core:core-runtime:2.2.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/8146286bf684cd11c69e482d23d2073e/transformed/core-runtime-2.2.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.arch.core:core-runtime:2.2.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/8146286bf684cd11c69e482d23d2073e/transformed/core-runtime-2.2.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.annotation:annotation-experimental:1.4.1] /home/tonetxo/.gradle/caches/9.2.1/transforms/489dba33bb14a30aa7079a0e79328eb9/transformed/annotation-experimental-1.4.1/AndroidManifest.xml:5:5-44
+MERGED from [androidx.annotation:annotation-experimental:1.4.1] /home/tonetxo/.gradle/caches/9.2.1/transforms/489dba33bb14a30aa7079a0e79328eb9/transformed/annotation-experimental-1.4.1/AndroidManifest.xml:5:5-44
+MERGED from [com.google.oboe:oboe:1.9.3] /home/tonetxo/.gradle/caches/9.2.1/transforms/ed4638dc87733fccbd419e66d7651e8f/transformed/oboe-1.9.3/AndroidManifest.xml:2:2-70
+MERGED from [com.google.oboe:oboe:1.9.3] /home/tonetxo/.gradle/caches/9.2.1/transforms/ed4638dc87733fccbd419e66d7651e8f/transformed/oboe-1.9.3/AndroidManifest.xml:2:2-70
+	android:targetSdkVersion
+		INJECTED from /home/tonetxo/Desenvolvemento/SampleGal/app/src/main/AndroidManifest.xml
+	android:minSdkVersion
+		INJECTED from /home/tonetxo/Desenvolvemento/SampleGal/app/src/main/AndroidManifest.xml
+activity#androidx.compose.ui.tooling.PreviewActivity
+ADDED from [androidx.compose.ui:ui-tooling-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/57079d7b29791fc5593f11d67749b88f/transformed/ui-tooling-release/AndroidManifest.xml:23:9-25:39
+	android:exported
+		ADDED from [androidx.compose.ui:ui-tooling-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/57079d7b29791fc5593f11d67749b88f/transformed/ui-tooling-release/AndroidManifest.xml:25:13-36
+	android:name
+		ADDED from [androidx.compose.ui:ui-tooling-android:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/57079d7b29791fc5593f11d67749b88f/transformed/ui-tooling-release/AndroidManifest.xml:24:13-71
+activity#androidx.activity.ComponentActivity
+ADDED from [androidx.compose.ui:ui-test-manifest:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/2a25f9d35dd545616acf39b5380f4bee/transformed/ui-test-manifest-1.7.6/AndroidManifest.xml:23:9-25:39
+	android:exported
+		ADDED from [androidx.compose.ui:ui-test-manifest:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/2a25f9d35dd545616acf39b5380f4bee/transformed/ui-test-manifest-1.7.6/AndroidManifest.xml:25:13-36
+	android:name
+		ADDED from [androidx.compose.ui:ui-test-manifest:1.7.6] /home/tonetxo/.gradle/caches/9.2.1/transforms/2a25f9d35dd545616acf39b5380f4bee/transformed/ui-test-manifest-1.7.6/AndroidManifest.xml:24:13-63
+provider#androidx.startup.InitializationProvider
+ADDED from [androidx.emoji2:emoji2:1.3.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/9435a5f91d45e55a516d2df6f61d85dd/transformed/emoji2-1.3.0/AndroidManifest.xml:24:9-32:20
+MERGED from [androidx.lifecycle:lifecycle-process:2.8.7] /home/tonetxo/.gradle/caches/9.2.1/transforms/60af9a8fd4f6332e98c6f209d668647e/transformed/lifecycle-process-2.8.7/AndroidManifest.xml:24:9-32:20
+MERGED from [androidx.lifecycle:lifecycle-process:2.8.7] /home/tonetxo/.gradle/caches/9.2.1/transforms/60af9a8fd4f6332e98c6f209d668647e/transformed/lifecycle-process-2.8.7/AndroidManifest.xml:24:9-32:20
+MERGED from [androidx.profileinstaller:profileinstaller:1.4.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/656a8810cfcbc4281b343097e4f675ab/transformed/profileinstaller-1.4.0/AndroidManifest.xml:24:9-32:20
+MERGED from [androidx.profileinstaller:profileinstaller:1.4.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/656a8810cfcbc4281b343097e4f675ab/transformed/profileinstaller-1.4.0/AndroidManifest.xml:24:9-32:20
+MERGED from [androidx.startup:startup-runtime:1.1.1] /home/tonetxo/.gradle/caches/9.2.1/transforms/25816db8e62b5132d95723b4f11e5b93/transformed/startup-runtime-1.1.1/AndroidManifest.xml:26:9-30:34
+MERGED from [androidx.startup:startup-runtime:1.1.1] /home/tonetxo/.gradle/caches/9.2.1/transforms/25816db8e62b5132d95723b4f11e5b93/transformed/startup-runtime-1.1.1/AndroidManifest.xml:26:9-30:34
+	tools:node
+		ADDED from [androidx.emoji2:emoji2:1.3.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/9435a5f91d45e55a516d2df6f61d85dd/transformed/emoji2-1.3.0/AndroidManifest.xml:28:13-31
+	android:authorities
+		ADDED from [androidx.emoji2:emoji2:1.3.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/9435a5f91d45e55a516d2df6f61d85dd/transformed/emoji2-1.3.0/AndroidManifest.xml:26:13-68
+	android:exported
+		ADDED from [androidx.emoji2:emoji2:1.3.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/9435a5f91d45e55a516d2df6f61d85dd/transformed/emoji2-1.3.0/AndroidManifest.xml:27:13-37
+	android:name
+		ADDED from [androidx.emoji2:emoji2:1.3.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/9435a5f91d45e55a516d2df6f61d85dd/transformed/emoji2-1.3.0/AndroidManifest.xml:25:13-67
+meta-data#androidx.emoji2.text.EmojiCompatInitializer
+ADDED from [androidx.emoji2:emoji2:1.3.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/9435a5f91d45e55a516d2df6f61d85dd/transformed/emoji2-1.3.0/AndroidManifest.xml:29:13-31:52
+	android:value
+		ADDED from [androidx.emoji2:emoji2:1.3.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/9435a5f91d45e55a516d2df6f61d85dd/transformed/emoji2-1.3.0/AndroidManifest.xml:31:17-49
+	android:name
+		ADDED from [androidx.emoji2:emoji2:1.3.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/9435a5f91d45e55a516d2df6f61d85dd/transformed/emoji2-1.3.0/AndroidManifest.xml:30:17-75
+permission#${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+ADDED from [androidx.core:core:1.15.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/c6dc03d089feff507831419ce510fdd6/transformed/core-1.15.0/AndroidManifest.xml:22:5-24:47
+	android:protectionLevel
+		ADDED from [androidx.core:core:1.15.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/c6dc03d089feff507831419ce510fdd6/transformed/core-1.15.0/AndroidManifest.xml:24:9-44
+	android:name
+		ADDED from [androidx.core:core:1.15.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/c6dc03d089feff507831419ce510fdd6/transformed/core-1.15.0/AndroidManifest.xml:23:9-81
+permission#com.samplegal.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+ADDED from [androidx.core:core:1.15.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/c6dc03d089feff507831419ce510fdd6/transformed/core-1.15.0/AndroidManifest.xml:22:5-24:47
+	android:protectionLevel
+		ADDED from [androidx.core:core:1.15.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/c6dc03d089feff507831419ce510fdd6/transformed/core-1.15.0/AndroidManifest.xml:24:9-44
+	android:name
+		ADDED from [androidx.core:core:1.15.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/c6dc03d089feff507831419ce510fdd6/transformed/core-1.15.0/AndroidManifest.xml:23:9-81
+uses-permission#${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+ADDED from [androidx.core:core:1.15.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/c6dc03d089feff507831419ce510fdd6/transformed/core-1.15.0/AndroidManifest.xml:26:5-97
+	android:name
+		ADDED from [androidx.core:core:1.15.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/c6dc03d089feff507831419ce510fdd6/transformed/core-1.15.0/AndroidManifest.xml:26:22-94
+uses-permission#com.samplegal.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+ADDED from [androidx.core:core:1.15.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/c6dc03d089feff507831419ce510fdd6/transformed/core-1.15.0/AndroidManifest.xml:26:5-97
+	android:name
+		ADDED from [androidx.core:core:1.15.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/c6dc03d089feff507831419ce510fdd6/transformed/core-1.15.0/AndroidManifest.xml:26:22-94
+meta-data#androidx.lifecycle.ProcessLifecycleInitializer
+ADDED from [androidx.lifecycle:lifecycle-process:2.8.7] /home/tonetxo/.gradle/caches/9.2.1/transforms/60af9a8fd4f6332e98c6f209d668647e/transformed/lifecycle-process-2.8.7/AndroidManifest.xml:29:13-31:52
+	android:value
+		ADDED from [androidx.lifecycle:lifecycle-process:2.8.7] /home/tonetxo/.gradle/caches/9.2.1/transforms/60af9a8fd4f6332e98c6f209d668647e/transformed/lifecycle-process-2.8.7/AndroidManifest.xml:31:17-49
+	android:name
+		ADDED from [androidx.lifecycle:lifecycle-process:2.8.7] /home/tonetxo/.gradle/caches/9.2.1/transforms/60af9a8fd4f6332e98c6f209d668647e/transformed/lifecycle-process-2.8.7/AndroidManifest.xml:30:17-78
+meta-data#androidx.profileinstaller.ProfileInstallerInitializer
+ADDED from [androidx.profileinstaller:profileinstaller:1.4.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/656a8810cfcbc4281b343097e4f675ab/transformed/profileinstaller-1.4.0/AndroidManifest.xml:29:13-31:52
+	android:value
+		ADDED from [androidx.profileinstaller:profileinstaller:1.4.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/656a8810cfcbc4281b343097e4f675ab/transformed/profileinstaller-1.4.0/AndroidManifest.xml:31:17-49
+	android:name
+		ADDED from [androidx.profileinstaller:profileinstaller:1.4.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/656a8810cfcbc4281b343097e4f675ab/transformed/profileinstaller-1.4.0/AndroidManifest.xml:30:17-85
+receiver#androidx.profileinstaller.ProfileInstallReceiver
+ADDED from [androidx.profileinstaller:profileinstaller:1.4.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/656a8810cfcbc4281b343097e4f675ab/transformed/profileinstaller-1.4.0/AndroidManifest.xml:34:9-52:20
+	android:enabled
+		ADDED from [androidx.profileinstaller:profileinstaller:1.4.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/656a8810cfcbc4281b343097e4f675ab/transformed/profileinstaller-1.4.0/AndroidManifest.xml:37:13-35
+	android:exported
+		ADDED from [androidx.profileinstaller:profileinstaller:1.4.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/656a8810cfcbc4281b343097e4f675ab/transformed/profileinstaller-1.4.0/AndroidManifest.xml:38:13-36
+	android:permission
+		ADDED from [androidx.profileinstaller:profileinstaller:1.4.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/656a8810cfcbc4281b343097e4f675ab/transformed/profileinstaller-1.4.0/AndroidManifest.xml:39:13-57
+	android:directBootAware
+		ADDED from [androidx.profileinstaller:profileinstaller:1.4.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/656a8810cfcbc4281b343097e4f675ab/transformed/profileinstaller-1.4.0/AndroidManifest.xml:36:13-44
+	android:name
+		ADDED from [androidx.profileinstaller:profileinstaller:1.4.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/656a8810cfcbc4281b343097e4f675ab/transformed/profileinstaller-1.4.0/AndroidManifest.xml:35:13-76
+intent-filter#action:name:androidx.profileinstaller.action.INSTALL_PROFILE
+ADDED from [androidx.profileinstaller:profileinstaller:1.4.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/656a8810cfcbc4281b343097e4f675ab/transformed/profileinstaller-1.4.0/AndroidManifest.xml:40:13-42:29
+action#androidx.profileinstaller.action.INSTALL_PROFILE
+ADDED from [androidx.profileinstaller:profileinstaller:1.4.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/656a8810cfcbc4281b343097e4f675ab/transformed/profileinstaller-1.4.0/AndroidManifest.xml:41:17-91
+	android:name
+		ADDED from [androidx.profileinstaller:profileinstaller:1.4.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/656a8810cfcbc4281b343097e4f675ab/transformed/profileinstaller-1.4.0/AndroidManifest.xml:41:25-88
+intent-filter#action:name:androidx.profileinstaller.action.SKIP_FILE
+ADDED from [androidx.profileinstaller:profileinstaller:1.4.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/656a8810cfcbc4281b343097e4f675ab/transformed/profileinstaller-1.4.0/AndroidManifest.xml:43:13-45:29
+action#androidx.profileinstaller.action.SKIP_FILE
+ADDED from [androidx.profileinstaller:profileinstaller:1.4.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/656a8810cfcbc4281b343097e4f675ab/transformed/profileinstaller-1.4.0/AndroidManifest.xml:44:17-85
+	android:name
+		ADDED from [androidx.profileinstaller:profileinstaller:1.4.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/656a8810cfcbc4281b343097e4f675ab/transformed/profileinstaller-1.4.0/AndroidManifest.xml:44:25-82
+intent-filter#action:name:androidx.profileinstaller.action.SAVE_PROFILE
+ADDED from [androidx.profileinstaller:profileinstaller:1.4.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/656a8810cfcbc4281b343097e4f675ab/transformed/profileinstaller-1.4.0/AndroidManifest.xml:46:13-48:29
+action#androidx.profileinstaller.action.SAVE_PROFILE
+ADDED from [androidx.profileinstaller:profileinstaller:1.4.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/656a8810cfcbc4281b343097e4f675ab/transformed/profileinstaller-1.4.0/AndroidManifest.xml:47:17-88
+	android:name
+		ADDED from [androidx.profileinstaller:profileinstaller:1.4.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/656a8810cfcbc4281b343097e4f675ab/transformed/profileinstaller-1.4.0/AndroidManifest.xml:47:25-85
+intent-filter#action:name:androidx.profileinstaller.action.BENCHMARK_OPERATION
+ADDED from [androidx.profileinstaller:profileinstaller:1.4.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/656a8810cfcbc4281b343097e4f675ab/transformed/profileinstaller-1.4.0/AndroidManifest.xml:49:13-51:29
+action#androidx.profileinstaller.action.BENCHMARK_OPERATION
+ADDED from [androidx.profileinstaller:profileinstaller:1.4.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/656a8810cfcbc4281b343097e4f675ab/transformed/profileinstaller-1.4.0/AndroidManifest.xml:50:17-95
+	android:name
+		ADDED from [androidx.profileinstaller:profileinstaller:1.4.0] /home/tonetxo/.gradle/caches/9.2.1/transforms/656a8810cfcbc4281b343097e4f675ab/transformed/profileinstaller-1.4.0/AndroidManifest.xml:50:25-92

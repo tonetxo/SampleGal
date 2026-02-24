@@ -1,0 +1,11 @@
+# ninja log v5
+416	428	1771956469109814603	/home/tonetxo/Desenvolvemento/SampleGal/app/build/intermediates/cxx/Debug/5d3u696j/obj/arm64-v8a/libsamplegalaudio.so	1aab2e30a88a35e0
+0	399	1771956469075814490	CMakeFiles/samplegalaudio.dir/gravacion.cpp.o	62f70030d77208d
+0	351	1771956469027814333	CMakeFiles/samplegalaudio.dir/ponte_jni.cpp.o	cf0c2ad39ae09a64
+0	416	1771956469092814547	CMakeFiles/samplegalaudio.dir/motor_audio.cpp.o	967be31e448b868a
+0	280	1771956468957814102	CMakeFiles/samplegalaudio.dir/voz_sampler.cpp.o	4264c092d2b1cdee
+3	297	1771956599952210596	CMakeFiles/samplegalaudio.dir/voz_sampler.cpp.o	fa01f2fcf2a1c121
+3	408	1771956600061210899	CMakeFiles/samplegalaudio.dir/ponte_jni.cpp.o	f08d969353c39a9e
+3	463	1771956600116211052	CMakeFiles/samplegalaudio.dir/gravacion.cpp.o	343fef4d397ef3ab
+3	474	1771956600128211086	CMakeFiles/samplegalaudio.dir/motor_audio.cpp.o	8145b9f140b6c364
+475	500	1771956600157211166	/home/tonetxo/Desenvolvemento/SampleGal/app/build/intermediates/cxx/Debug/5d3u696j/obj/arm64-v8a/libsamplegalaudio.so	921b26b70c941678

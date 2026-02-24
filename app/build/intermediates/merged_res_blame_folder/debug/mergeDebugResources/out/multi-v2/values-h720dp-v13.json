@@ -1,0 +1,19 @@
+{
+    "logs": [
+        {
+            "outputFile": "com.samplegal.app-mergeDebugResources-61:/values-h720dp-v13/values-h720dp-v13.xml",
+            "map": [
+                {
+                    "source": "/home/tonetxo/.gradle/caches/9.2.1/transforms/c4ef6fc3c22457f5a48b3ed92b2c18b0/transformed/appcompat-1.7.0/res/values-h720dp-v13/values-h720dp-v13.xml",
+                    "from": {
+                        "startLines": "2",
+                        "startColumns": "4",
+                        "startOffsets": "55",
+                        "endColumns": "66",
+                        "endOffsets": "117"
+                    }
+                }
+            ]
+        }
+    ]
+}

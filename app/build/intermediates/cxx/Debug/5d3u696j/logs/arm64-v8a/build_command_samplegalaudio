@@ -1,0 +1,4 @@
+/home/tonetxo/Android/Sdk/cmake/3.22.1/bin/ninja \
+  -C \
+  /home/tonetxo/Desenvolvemento/SampleGal/app/.cxx/Debug/5d3u696j/arm64-v8a \
+  samplegalaudio

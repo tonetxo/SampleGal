@@ -1,0 +1,7 @@
+{
+  "enabled": true,
+  "prefabPath": "/home/tonetxo/.gradle/caches/modules-2/files-2.1/com.google.prefab/cli/2.1.0/aa32fec809c44fa531f01dcfb739b5b3304d3050/cli-2.1.0-all.jar",
+  "packages": [
+    "/home/tonetxo/.gradle/caches/9.2.1/transforms/ed4638dc87733fccbd419e66d7651e8f/transformed/oboe-1.9.3/prefab"
+  ]
+}

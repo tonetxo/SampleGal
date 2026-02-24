@@ -159,6 +159,9 @@ void MotorAudio::notaActivada(int nota) {
         if (mModoBucle.load() == 1) {
             vozLibre->definirPosicionInicial(static_cast<double>(bi));
         }
+
+        // TimeStretch: activar se corresponde
+        vozLibre->activarTimeStretch(mTimeStretchActivo.load());
     }
 }
 
@@ -237,6 +240,14 @@ void MotorAudio::definirCrossfade(float valor) {
 
 void MotorAudio::definirModoBucle(int modo) {
     mModoBucle.store(modo);
+}
+
+void MotorAudio::activarTimeStretch(bool activo) {
+    mTimeStretchActivo.store(activo);
+    // Propagar ás voces activas
+    for (auto& voz : mVoces) {
+        voz.activarTimeStretch(activo);
+    }
 }
 // ── Carga de mostras ──────────────────────────────────────────────────────────
 

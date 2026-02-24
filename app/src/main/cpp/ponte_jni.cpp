@@ -88,6 +88,11 @@ Java_com_samplegal_MotorAudioNativo_definirModoBucle(JNIEnv* /*env*/, jobject /*
     if (gMotor) gMotor->definirModoBucle(modo);
 }
 
+JNIEXPORT void JNICALL
+Java_com_samplegal_MotorAudioNativo_activarTimeStretch(JNIEnv* /*env*/, jobject /*obj*/, jboolean activo) {
+    if (gMotor) gMotor->activarTimeStretch(activo == JNI_TRUE);
+}
+
 
 // ── Ficheiros ─────────────────────────────────────────────────────────────────
 

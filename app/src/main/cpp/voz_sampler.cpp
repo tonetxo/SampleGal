@@ -34,6 +34,19 @@ void VozSampler::activar(int nota, float velocidade,
     }
 
     mEstado = EstadoVoz::ATACANDO;
+
+    // Configurar timestretch se está activo
+    if (mTimeStretchActivo) {
+        mTimeStretch.configurar(frecuenciaMostra);
+        // O rate WSOLA compensa o cambio de velocidade do resampling
+        // increment > 1 → mostra máis rápida → WSOLA estira para compensar
+        mTimeStretch.definirRate(static_cast<float>(mIncremento));
+        mTimeStretch.activar(true);
+        mTsBufferEntrada.clear();
+        mTsBufferSaida.clear();
+    } else {
+        mTimeStretch.activar(false);
+    }
 }
 
 void VozSampler::liberarNota() {
@@ -64,6 +77,10 @@ void VozSampler::definirPosicionInicial(double posicion) {
     mPosicion = posicion;
 }
 
+void VozSampler::activarTimeStretch(bool activo) {
+    mTimeStretchActivo = activo;
+}
+
 // ── Lectura do buffer de mostra con resampling lineal e crossfade ────────────
 
 float VozSampler::lerMostraBuffer() {
@@ -90,16 +107,26 @@ float VozSampler::lerMostraBuffer() {
         double inicioFade = finBucle - static_cast<double>(mLonxitudeCrossfade);
 
         if (mPosicion >= inicioFade && mPosicion < finBucle) {
-            // Calcular factor de mestura (0.0 ao inicio do fade, 1.0 ao fin)
+            // Progreso do fade de 0.0 (inicio do fade) a 1.0 (fin do bucle)
             double progreso = (mPosicion - inicioFade) / static_cast<double>(mLonxitudeCrossfade);
             float alpha = static_cast<float>(progreso);
 
-            // Posición correspondente no inicio do bucle
-            double posInicio = inicioBucle + (mPosicion - inicioFade);
+            // A mostra do inicio do bucle debe avanzar ao mesmo ritmo que a reprodución actual
+            double offsetFade = mPosicion - inicioFade;
+            double posInicio = inicioBucle + offsetFade;
+            
+            // Protexer lectura fóra de límites se o inicio + offset supera o fin do bucle ou da mostra
+            if (posInicio >= static_cast<double>(mFinBucle)) {
+                posInicio = inicioBucle + std::fmod(posInicio - static_cast<double>(mFinBucle), 
+                            static_cast<double>(mFinBucle - mInicioBucle));
+            }
+
             float mostraInicio = lerInterpolada(posInicio);
 
-            // Mestura: fade out da mostra actual + fade in da mostra do inicio
-            mostra = mostra * (1.0f - alpha) + mostraInicio * alpha;
+            // Equal-power crossfade (coseno aproximado para mellor mantemento da enerxía)
+            float gainOut = std::cos(alpha * M_PI * 0.5f);
+            float gainIn  = std::sin(alpha * M_PI * 0.5f);
+            mostra = mostra * gainOut + mostraInicio * gainIn;
         }
     }
 
@@ -130,6 +157,78 @@ void VozSampler::render(float* bufferSaida, int32_t numFotogramas) {
         return;
     }
 
+    // ── Modo TimeStretch (pitch shift con preservación de duración) ──────────
+    if (mTimeStretchActivo && mTimeStretch.estaActivo()) {
+        int32_t mostrasXeradas = 0;
+
+        while (mostrasXeradas < numFotogramas) {
+            // Se non hai mostras dispoñibles na saída do WSOLA, procesamos un novo bloque
+            // É posible que WSOLA necesite varios bloques de entrada para emitir unha ventá de saída
+            if (mTsBufferSaida.empty() && mEstado != EstadoVoz::LIBRE) {
+                int32_t mostrasXerar = numFotogramas; 
+                mTsBufferEntrada.resize(mostrasXerar);
+
+                for (int32_t i = 0; i < mostrasXerar; ++i) {
+                    if (mEstado == EstadoVoz::LIBRE) {
+                        mTsBufferEntrada[i] = 0.0f;
+                        continue;
+                    }
+
+                    // ADSR envelope
+                    switch (mEstado) {
+                        case EstadoVoz::ATACANDO:
+                            mEnvelope += kAtaque;
+                            if (mEnvelope >= 1.0f) {
+                                mEnvelope = 1.0f;
+                                mEstado   = EstadoVoz::MANTEMENTO;
+                            }
+                            break;
+                        case EstadoVoz::MANTEMENTO:
+                            break;
+                        case EstadoVoz::LIBERANDO:
+                            mEnvelope -= kRelease;
+                            if (mEnvelope <= 0.0f) {
+                                mEnvelope = 0.0f;
+                                mEstado   = EstadoVoz::LIBRE;
+                                for (int32_t j = i; j < mostrasXerar; ++j)
+                                    mTsBufferEntrada[j] = 0.0f;
+                                break;
+                            }
+                            break;
+                        default:
+                            break;
+                    }
+
+                    float mostra = lerMostraBuffer();
+                    mTsBufferEntrada[i] = mostra * mEnvelope * mVelocidade;
+                }
+
+                // Procesar engadindo á cola (sen borrala)
+                mTimeStretch.procesar(mTsBufferEntrada.data(), mostrasXerar, mTsBufferSaida);
+            }
+
+            // Se tras procesar segue baleira, ou rematou a nota, saímos do bucle
+            if (mTsBufferSaida.empty()) {
+                break;
+            }
+
+            // Transferir ao buffer estéreo de saída
+            int32_t dispoñibles = static_cast<int32_t>(mTsBufferSaida.size());
+            int32_t copiar = std::min(dispoñibles, numFotogramas - mostrasXeradas);
+
+            for (int32_t i = 0; i < copiar; ++i) {
+                int32_t idx = mostrasXeradas + i;
+                bufferSaida[idx * 2]     += mTsBufferSaida[i];
+                bufferSaida[idx * 2 + 1] += mTsBufferSaida[i];
+            }
+
+            mTsBufferSaida.erase(mTsBufferSaida.begin(), mTsBufferSaida.begin() + copiar);
+            mostrasXeradas += copiar;
+        }
+        return;
+    }
+
+    // ── Modo clásico (resampling puro, sen preservación de duración) ──────────
     for (int32_t i = 0; i < numFotogramas; ++i) {
         if (mEstado == EstadoVoz::LIBRE) break;
 

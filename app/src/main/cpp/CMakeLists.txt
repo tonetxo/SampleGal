@@ -15,6 +15,7 @@ add_library(
     motor_audio.cpp
     voz_sampler.cpp
     gravacion.cpp
+    timestretch.cpp
     ponte_jni.cpp
 )
 

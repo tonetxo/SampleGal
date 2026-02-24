@@ -207,7 +207,7 @@ fun PantallaSampler(
 
             Spacer(modifier = Modifier.width(12.dp))
 
-            // ── Timestretch toggle (placeholder) ──
+            // ── Timestretch toggle ──
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     text  = "STRETCH",
@@ -216,8 +216,10 @@ fun PantallaSampler(
                 )
                 Switch(
                     checked         = timestretch,
-                    onCheckedChange = { timestretch = it },
-                    enabled         = false,
+                    onCheckedChange = {
+                        timestretch = it
+                        MotorAudioNativo.activarTimeStretch(it)
+                    },
                     colors = SwitchDefaults.colors(
                         checkedThumbColor    = AcentoPrimario,
                         checkedTrackColor    = AcentoPrimario.copy(alpha = 0.4f),
@@ -226,6 +228,7 @@ fun PantallaSampler(
                     )
                 )
             }
+
         }
 
         // ── 5. Teclado musical ────────────────────────────────────────────────

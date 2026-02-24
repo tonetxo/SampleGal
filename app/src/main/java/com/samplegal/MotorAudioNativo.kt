@@ -54,6 +54,9 @@ object MotorAudioNativo {
     /** Define o modo de bucle: 0 = mostra completa + loop, 1 = só loop */
     external fun definirModoBucle(modo: Int)
 
+    /** Activa/desactiva o pitch shift con preservación de duración (WSOLA) */
+    external fun activarTimeStretch(activo: Boolean)
+
     // ── Ficheiros ─────────────────────────────────────────────────────────────
 
     /** Carga un ficheiro de audio (WAV/OGG) como mostra activa */

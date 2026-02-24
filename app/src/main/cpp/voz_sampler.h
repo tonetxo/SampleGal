@@ -1,6 +1,7 @@
 #pragma once
 #include <vector>
 #include <atomic>
+#include "timestretch.h"
 
 namespace samplegal {
 
@@ -50,6 +51,9 @@ public:
     void definirCrossfade(int32_t mostras);
     void definirPosicionInicial(double posicion);
 
+    /// Activa/desactiva o pitch shift con preservación de duración (WSOLA)
+    void activarTimeStretch(bool activo);
+
 private:
     // Converte nota MIDI a frecuencia en Hz
     static float notaAFrecuencia(int nota);
@@ -89,6 +93,12 @@ private:
     float   mEnvelope{0.0f};
     static constexpr float kAtaque   = 0.001f; // por fotograma
     static constexpr float kRelease  = 0.005f;
+
+    // TimeStretch WSOLA para pitch shift con preservación de duración
+    TimeStretch mTimeStretch;
+    bool        mTimeStretchActivo{false};
+    std::vector<float> mTsBufferEntrada;   // buffer temporal de entrada para WSOLA
+    std::vector<float> mTsBufferSaida;     // buffer de saída procesado por WSOLA
 };
 
 } // namespace samplegal

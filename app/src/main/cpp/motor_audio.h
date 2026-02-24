@@ -54,6 +54,7 @@ public:
     void definirPuntosBucle(float inicio, float fin); ///< 0.0 - 1.0
     void definirCrossfade(float valor);         ///< 0.0 - 1.0 (porcentaxe da lonxitude do bucle)
     void definirModoBucle(int modo);            ///< 0 = mostra completa + loop, 1 = só loop
+    void activarTimeStretch(bool activo);       ///< Activa pitch shift con preservación de duración
 
 
     // ── Carga de mostras ──────────────────────────────────────────────────────
@@ -110,6 +111,9 @@ private:
 
     // Modo de bucle: 0 = mostra completa + loop, 1 = só loop
     std::atomic<int>    mModoBucle{0};
+
+    // TimeStretch: pitch shift con preservación de duración
+    std::atomic<bool>   mTimeStretchActivo{false};
 
     bool mInicializado{false};
 };

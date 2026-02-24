@@ -38,12 +38,18 @@ void VozSampler::activar(int nota, float velocidade,
     // Configurar timestretch se está activo
     if (mTimeStretchActivo) {
         mTimeStretch.configurar(frecuenciaMostra);
-        // O rate WSOLA compensa o cambio de velocidade do resampling
-        // increment > 1 → mostra máis rápida → WSOLA estira para compensar
+        // O RubberBand fará o pitch shift á pitch desexada (mIncremento)
+        // mentres preserva o tempo orixinal (timeRatio=1.0 xa definido no envoltorio)
         mTimeStretch.definirRate(static_cast<float>(mIncremento));
         mTimeStretch.activar(true);
         mTsBufferEntrada.clear();
         mTsBufferSaida.clear();
+        
+        // Cando operamos con estiramiento profesional (RubberBand), xogamos ao revés:
+        // A taxa de lectura de VozSampler debe ser orixinal (1.0), para darlle as
+        // mostras puras orixinais respectando os bucles físicos, e deixamos que
+        // RubberBand as remostre (pitch shift) asíncronamente nos seus bloques internos.
+        mIncremento = 1.0; 
     } else {
         mTimeStretch.activar(false);
     }
@@ -157,63 +163,74 @@ void VozSampler::render(float* bufferSaida, int32_t numFotogramas) {
         return;
     }
 
-    // ── Modo TimeStretch (pitch shift con preservación de duración) ──────────
+    // ── Modo TimeStretch (pitch shift con preservación de duración grazas a RubberBand) ──────────
     if (mTimeStretchActivo && mTimeStretch.estaActivo()) {
         int32_t mostrasXeradas = 0;
 
         while (mostrasXeradas < numFotogramas) {
-            // Se non hai mostras dispoñibles na saída do WSOLA, procesamos un novo bloque
-            // É posible que WSOLA necesite varios bloques de entrada para emitir unha ventá de saída
-            if (mTsBufferSaida.empty() && mEstado != EstadoVoz::LIBRE) {
-                int32_t mostrasXerar = numFotogramas; 
-                mTsBufferEntrada.resize(mostrasXerar);
+            int32_t dispoñibles = static_cast<int32_t>(mTsBufferSaida.size());
+            int32_t necesarias = numFotogramas - mostrasXeradas;
 
-                for (int32_t i = 0; i < mostrasXerar; ++i) {
-                    if (mEstado == EstadoVoz::LIBRE) {
-                        mTsBufferEntrada[i] = 0.0f;
-                        continue;
-                    }
+            // Se non hai mostras dispoñibles na saída para o que nos falta, procesamos.
+            if (dispoñibles < necesarias && mEstado != EstadoVoz::LIBRE) {
+                int32_t requiridas = std::max(0, mTimeStretch.obterMostrasRequeridas());
+                
+                if (requiridas > 0) {
+                    mTsBufferEntrada.resize(requiridas);
 
-                    // ADSR envelope
-                    switch (mEstado) {
-                        case EstadoVoz::ATACANDO:
-                            mEnvelope += kAtaque;
-                            if (mEnvelope >= 1.0f) {
-                                mEnvelope = 1.0f;
-                                mEstado   = EstadoVoz::MANTEMENTO;
-                            }
-                            break;
-                        case EstadoVoz::MANTEMENTO:
-                            break;
-                        case EstadoVoz::LIBERANDO:
-                            mEnvelope -= kRelease;
-                            if (mEnvelope <= 0.0f) {
-                                mEnvelope = 0.0f;
-                                mEstado   = EstadoVoz::LIBRE;
-                                for (int32_t j = i; j < mostrasXerar; ++j)
-                                    mTsBufferEntrada[j] = 0.0f;
+                    for (int32_t i = 0; i < requiridas; ++i) {
+                        if (mEstado == EstadoVoz::LIBRE) {
+                            mTsBufferEntrada[i] = 0.0f;
+                            continue;
+                        }
+
+                        // ADSR envelope
+                        switch (mEstado) {
+                            case EstadoVoz::ATACANDO:
+                                mEnvelope += kAtaque;
+                                if (mEnvelope >= 1.0f) {
+                                    mEnvelope = 1.0f;
+                                    mEstado   = EstadoVoz::MANTEMENTO;
+                                }
                                 break;
-                            }
-                            break;
-                        default:
-                            break;
+                            case EstadoVoz::MANTEMENTO:
+                                break;
+                            case EstadoVoz::LIBERANDO:
+                                mEnvelope -= kRelease;
+                                if (mEnvelope <= 0.0f) {
+                                    mEnvelope = 0.0f;
+                                    mEstado   = EstadoVoz::LIBRE;
+                                    for (int32_t j = i; j < requiridas; ++j)
+                                        mTsBufferEntrada[j] = 0.0f;
+                                    break; // Sae do switch ADSR
+                                }
+                                break;
+                            default:
+                                break;
+                        }
+
+                        float mostra = lerMostraBuffer();
+                        mTsBufferEntrada[i] = mostra * mEnvelope * mVelocidade;
                     }
 
-                    float mostra = lerMostraBuffer();
-                    mTsBufferEntrada[i] = mostra * mEnvelope * mVelocidade;
+                    // Pasar o bloque de audio do sample ao buffer do motor RubberBand
+                    mTimeStretch.procesar(mTsBufferEntrada.data(), requiridas, mTsBufferSaida, necesarias - dispoñibles);
+                } else {
+                    // Cando non nos requiren máis frames extraíbles directamente, recuperámolas sen entrar máis info.
+                    mTimeStretch.procesar(nullptr, 0, mTsBufferSaida, necesarias - dispoñibles);
                 }
-
-                // Procesar engadindo á cola (sen borrala)
-                mTimeStretch.procesar(mTsBufferEntrada.data(), mostrasXerar, mTsBufferSaida);
             }
 
-            // Se tras procesar segue baleira, ou rematou a nota, saímos do bucle
+            // Se tras procesar non nos recadou frames recuperables suficientes para continuar o buffer.
             if (mTsBufferSaida.empty()) {
+                if (mEstado == EstadoVoz::LIBRE) {
+                     break; 
+                }
                 break;
             }
 
             // Transferir ao buffer estéreo de saída
-            int32_t dispoñibles = static_cast<int32_t>(mTsBufferSaida.size());
+            dispoñibles = static_cast<int32_t>(mTsBufferSaida.size());
             int32_t copiar = std::min(dispoñibles, numFotogramas - mostrasXeradas);
 
             for (int32_t i = 0; i < copiar; ++i) {

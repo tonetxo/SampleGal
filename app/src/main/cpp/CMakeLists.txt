@@ -8,6 +8,20 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 # Buscar Oboe (incluído via prefab no build.gradle.kts)
 find_package(oboe REQUIRED CONFIG)
 
+# Fontes de KissFFT
+file(GLOB KISSFFT_SRC
+    "libs/kissfft/kiss_fft.c"
+    "libs/kissfft/kiss_fftr.c"
+)
+
+# Fontes de RubberBand
+file(GLOB RUBBERBAND_SRC
+    "libs/rubberband/src/*.cpp"
+    "libs/rubberband/src/common/*.cpp"
+    "libs/rubberband/src/faster/*.cpp"
+    "libs/rubberband/src/finer/*.cpp"
+)
+
 # Biblioteca nativa do SampleGal
 add_library(
     samplegalaudio
@@ -17,11 +31,25 @@ add_library(
     gravacion.cpp
     timestretch.cpp
     ponte_jni.cpp
+    ${KISSFFT_SRC}
+    ${RUBBERBAND_SRC}
+)
+
+# Definicións para compilar RubberBand lixeiro en NDK
+target_compile_definitions(samplegalaudio PRIVATE
+    HAVE_KISSFFT
+    USE_BQRESAMPLER
+    NO_THREAD_CHECKS
+    NO_THREADING
+    NO_TIMING
+    HAVE_STD_SHARED_PTR
 )
 
 # Cabeceiras
 target_include_directories(samplegalaudio PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}
+    ${CMAKE_CURRENT_SOURCE_DIR}/libs/kissfft
+    ${CMAKE_CURRENT_SOURCE_DIR}/libs/rubberband
 )
 
 # Ligar con Oboe, log e bibliotecas de audio de Android

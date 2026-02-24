@@ -1,1 +1,0 @@
-/home/tonetxo/Desenvolvemento/SampleGal/app/src/main/cpp/CMakeLists.txt

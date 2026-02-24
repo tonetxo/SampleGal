@@ -48,12 +48,24 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun AppConPermisos() {
+    val contexto = LocalContext.current
+
     // Lanzador para solicitar permiso de micrófono
     val solicitarPermiso = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { concedido ->
         if (concedido) {
             MotorAudioNativo.inicializar()
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        val permisoAudio = ContextCompat.checkSelfPermission(
+            contexto,
+            Manifest.permission.RECORD_AUDIO
+        )
+        if (permisoAudio != PackageManager.PERMISSION_GRANTED) {
+            solicitarPermiso.launch(Manifest.permission.RECORD_AUDIO)
         }
     }
 

@@ -93,10 +93,7 @@ oboe::DataCallbackResult MotorAudio::onAudioReady(
     // Limpar o buffer de saída
     std::fill(saida, saida + numFotogramas * 2, 0.0f);
 
-    const float volume     = mVolume.load();
-    const FormaOnda forma  = static_cast<FormaOnda>(mFormaOnda.load());
-    const float* datosMostra = mDatosMostra.empty() ? nullptr : mDatosMostra.data();
-    const size_t lonxMostra  = mDatosMostra.size();
+    const float volume = mVolume.load();
 
     // Mesturar todas as voces activas
     float nivelPico = 0.0f;
@@ -125,7 +122,6 @@ oboe::DataCallbackResult MotorAudio::onAudioReady(
 // ── Reprodución ───────────────────────────────────────────────────────────────
 
 void MotorAudio::notaActivada(int nota) {
-    // Buscar a primeira voz libre (ou a máis antiga se todas están ocupadas)
     VozSampler* vozLibre = nullptr;
     for (auto& voz : mVoces) {
         if (!voz.estaActiva()) {
@@ -133,34 +129,45 @@ void MotorAudio::notaActivada(int nota) {
             break;
         }
     }
-
-    // Se non hai voces libres, usa a primeira (rouba a voz máis antiga)
     if (!vozLibre) {
         vozLibre = &mVoces[0];
     }
 
-    const FormaOnda forma = static_cast<FormaOnda>(mFormaOnda.load());
     const float intensidade = mIntensidade.load();
     const float ton = mTon.load();
 
-    // Aplica o ton como transposición de semítonos
     int notaTransposta = nota + static_cast<int>(ton);
     notaTransposta = std::clamp(notaTransposta, 0, 127);
 
     vozLibre->activar(notaTransposta, intensidade,
                       mDatosMostra.empty() ? nullptr : mDatosMostra.data(),
                       mDatosMostra.size(),
-                      kFrecuenciaMostra, forma);
+                      kFrecuenciaMostra);
+
+    // Aplicar puntos de bucle e crossfade do usuario (persistentes)
+    if (!mDatosMostra.empty()) {
+        size_t bi = static_cast<size_t>(mInicioBucleNorm.load() * mDatosMostra.size());
+        size_t bf = static_cast<size_t>(mFinBucleNorm.load() * mDatosMostra.size());
+        vozLibre->definirPuntosBucle(bi, bf);
+
+        // Crossfade: porcentaxe da lonxitude do bucle
+        size_t lonBucle = (bf > bi) ? (bf - bi) : 0;
+        int32_t cf = static_cast<int32_t>(mCrossfadeNorm.load() * lonBucle);
+        vozLibre->definirCrossfade(cf);
+
+        // Modo só loop: iniciar reprodución no punto de inicio do bucle
+        if (mModoBucle.load() == 1) {
+            vozLibre->definirPosicionInicial(static_cast<double>(bi));
+        }
+    }
 }
 
 void MotorAudio::notaDesactivada(int nota) {
     // Libera todas as voces que están a tocar esa nota
     // (Nota: para un seguimento exacto por nota necesitaría gardar qué voz → nota)
-    // Por agora, libera todas as voces en MANTEMENTO (simplificación)
     for (auto& voz : mVoces) {
-        if (voz.estaActiva()) {
+        if (voz.estaActiva() && voz.obterNota() == nota) {
             voz.liberarNota();
-            break; // Libera só a primeira que atope
         }
     }
 }
@@ -197,10 +204,40 @@ void MotorAudio::definirIntensidade(float intensidade) {
     mIntensidade.store(std::clamp(intensidade, 0.0f, 1.0f));
 }
 
-void MotorAudio::definirFormaOnda(int tipo) {
-    mFormaOnda.store(tipo);
+void MotorAudio::definirPuntosBucle(float inicio, float fin) {
+    mInicioBucleNorm.store(inicio);
+    mFinBucleNorm.store(fin);
+
+    if (mDatosMostra.empty()) return;
+    
+    size_t i = static_cast<size_t>(inicio * mDatosMostra.size());
+    size_t f = static_cast<size_t>(fin * mDatosMostra.size());
+    
+    for (auto& voz : mVoces) {
+        voz.definirPuntosBucle(i, f);
+    }
 }
 
+void MotorAudio::definirCrossfade(float valor) {
+    mCrossfadeNorm.store(std::clamp(valor, 0.0f, 1.0f));
+
+    if (mDatosMostra.empty()) return;
+
+    float ini = mInicioBucleNorm.load();
+    float fin = mFinBucleNorm.load();
+    size_t bi = static_cast<size_t>(ini * mDatosMostra.size());
+    size_t bf = static_cast<size_t>(fin * mDatosMostra.size());
+    size_t lonBucle = (bf > bi) ? (bf - bi) : 0;
+    int32_t cf = static_cast<int32_t>(valor * lonBucle);
+
+    for (auto& voz : mVoces) {
+        voz.definirCrossfade(cf);
+    }
+}
+
+void MotorAudio::definirModoBucle(int modo) {
+    mModoBucle.store(modo);
+}
 // ── Carga de mostras ──────────────────────────────────────────────────────────
 
 bool MotorAudio::cargarMostra(const char* ruta) {
@@ -234,6 +271,16 @@ void MotorAudio::obterDatosMostra(const float** datos, size_t* lonxitude) const 
         *datos     = nullptr;
         *lonxitude = 0;
     }
+}
+
+float MotorAudio::obterPosicionReproducion() const {
+    // Retornar a posición da primeira voz que atopemos activa e que sexa de tipo MOSTRA
+    for (const auto& voz : mVoces) {
+        if (voz.estaActiva()) {
+            return voz.obterPosicionRelativa();
+        }
+    }
+    return -1.0f; // Indica que non hai nada soando
 }
 
 } // namespace samplegal

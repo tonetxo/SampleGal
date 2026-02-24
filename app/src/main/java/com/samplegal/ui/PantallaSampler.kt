@@ -1,9 +1,13 @@
 package com.samplegal.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -22,10 +26,10 @@ import kotlinx.coroutines.withContext
  * PantallaSampler: layout vertical principal da aplicación.
  *
  * Estrutura (de arriba a abaixo):
- *  1. Título «SampleGal» en GALICIADIARIO1922
+ *  1. Título «SampleGal»
  *  2. Barra superior — power, VU meter, iconas de acción
  *  3. Visor de onda central — forma de onda, marcadores de bucle, zoom/pan
- *  4. Selector de forma de onda — 5 botóns
+ *  4. Controis de bucle — crossfade slider + timestretch toggle
  *  5. Teclado musical — piano multitouch
  */
 @Composable
@@ -35,21 +39,26 @@ fun PantallaSampler(
     val contexto = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     // ── Estado da UI ──────────────────────────────────────────────────────────
-    var motorActivo   by remember { mutableStateOf(false) }
-    var estaGravando  by remember { mutableStateOf(false) }
-    var nivelVU       by remember { mutableStateOf(0f) }
-    var ondaActiva    by remember { mutableStateOf(TipoOnda.SERRA) }
-    var datosMostra   by remember { mutableStateOf<FloatArray?>(null) }
-    var inicioBucle   by remember { mutableStateOf(0.1f) }
-    var finBucle      by remember { mutableStateOf(0.9f) }
+    var motorActivo    by remember { mutableStateOf(false) }
+    var estaGravando   by remember { mutableStateOf(false) }
+    var nivelVU        by remember { mutableStateOf(0f) }
+    var datosMostra    by remember { mutableStateOf<FloatArray?>(null) }
+    var inicioBucle    by remember { mutableStateOf(0.1f) }
+    var finBucle       by remember { mutableStateOf(0.9f) }
+    var posicionActual by remember { mutableStateOf(-1.0f) }
+    var crossfade      by remember { mutableStateOf(0f) }
+    var soLoop         by remember { mutableStateOf(false) }
+    var timestretch    by remember { mutableStateOf(false) }
 
-    // Actualizar VU meter cada ~50ms mentres o motor está activo
+    // Actualizar VU meter e posición cada ~50ms mentres o motor está activo
     LaunchedEffect(motorActivo) {
         while (motorActivo) {
-            nivelVU = MotorAudioNativo.nivelVU()
+            nivelVU        = MotorAudioNativo.nivelVU()
+            posicionActual = MotorAudioNativo.obterPosicionReproducion()
             delay(50L)
         }
-        nivelVU = 0f
+        nivelVU        = 0f
+        posicionActual = -1.0f
     }
 
     // Lanzador para abrir ficheiros de audio e decodificalos a PCM
@@ -64,8 +73,6 @@ fun PantallaSampler(
                 if (datosPcm != null) {
                     MotorAudioNativo.cargarMostraPCM(datosPcm)
                     datosMostra = datosPcm
-                    ondaActiva = TipoOnda.MOSTRA
-                    MotorAudioNativo.definirFormaOnda(4)
                 }
             }
         }
@@ -91,7 +98,7 @@ fun PantallaSampler(
         // ── 2. Barra superior ─────────────────────────────────────────────────
         BarraSuperior(
             motorActivo       = motorActivo,
-            nivelVU           = nivelVU,
+            nivelVU           = nivelVU,    
             estaGravando      = estaGravando,
             onToggleMotor     = {
                 if (motorActivo) {
@@ -102,15 +109,11 @@ fun PantallaSampler(
                     motorActivo = true
                 }
             },
-            onCortar          = {
-                // Cortar: gardar rexión seleccionada como nova mostra
-                // (implementar máis adiante)
-            },
+            onCortar          = { },
             onToggleGravacion = {
                 if (estaGravando) {
                     MotorAudioNativo.deterGravacion()
                     estaGravando = false
-                    // Obter os datos gravados para o visor
                     datosMostra = MotorAudioNativo.obterDatosMostra()
                 } else {
                     MotorAudioNativo.iniciarGravacion()
@@ -127,27 +130,103 @@ fun PantallaSampler(
 
         // ── 3. Visor de onda ──────────────────────────────────────────────────
         VisorOnda(
-            datosMostra   = datosMostra,
-            inicioBucle   = inicioBucle,
-            finBucle      = finBucle,
-            onInicioBucle = { inicioBucle = it },
-            onFinBucle    = { finBucle    = it },
-            modifier      = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp)
-        )
-
-        Spacer(Modifier.weight(1f))
-
-        // ── 4. Selector de forma de onda ──────────────────────────────────────
-        SelectorOnda(
-            ondaActiva    = ondaActiva,
-            onSeleccionar = { onda ->
-                ondaActiva = onda
-                MotorAudioNativo.definirFormaOnda(onda.indice)
+            datosMostra    = datosMostra,
+            inicioBucle    = inicioBucle,
+            finBucle       = finBucle,
+            posicionActual = posicionActual,
+            onInicioBucle  = { 
+                inicioBucle = it
+                MotorAudioNativo.definirPuntosBucle(it, finBucle)
             },
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+            onFinBucle     = { 
+                finBucle = it
+                MotorAudioNativo.definirPuntosBucle(inicioBucle, it)
+            },
+            modifier       = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .padding(horizontal = 12.dp, vertical = 4.dp)
         )
+
+        // ── 4. Controis de bucle ──────────────────────────────────────────────
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 4.dp)
+                .background(FondoSecundario, RoundedCornerShape(6.dp))
+                .border(1.dp, BordoSutil, RoundedCornerShape(6.dp))
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // ── Crossfade slider ──
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text  = "CROSSFADE  ${(crossfade * 100).toInt()}%",
+                    color = AcentoPrimario,
+                    style = TipografiaApp.labelMedium
+                )
+                Slider(
+                    value         = crossfade,
+                    onValueChange = {
+                        crossfade = it
+                        MotorAudioNativo.definirCrossfade(it)
+                    },
+                    valueRange = 0f..1f,
+                    colors     = SliderDefaults.colors(
+                        thumbColor            = AcentoPrimario,
+                        activeTrackColor      = AcentoPrimario,
+                        inactiveTrackColor    = BordoSutil
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            // ── Loop mode toggle ──
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text  = if (soLoop) "LOOP" else "ALL",
+                    color = if (soLoop) AcentoBrillante else TextoSecundario,
+                    style = TipografiaApp.labelMedium
+                )
+                Switch(
+                    checked         = soLoop,
+                    onCheckedChange = {
+                        soLoop = it
+                        MotorAudioNativo.definirModoBucle(if (it) 1 else 0)
+                    },
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor    = AcentoBrillante,
+                        checkedTrackColor    = AcentoBrillante.copy(alpha = 0.4f),
+                        uncheckedThumbColor  = TextoSecundario,
+                        uncheckedTrackColor  = BordoSutil
+                    )
+                )
+            }
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            // ── Timestretch toggle (placeholder) ──
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text  = "STRETCH",
+                    color = if (timestretch) AcentoPrimario else TextoSecundario,
+                    style = TipografiaApp.labelMedium
+                )
+                Switch(
+                    checked         = timestretch,
+                    onCheckedChange = { timestretch = it },
+                    enabled         = false,
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor    = AcentoPrimario,
+                        checkedTrackColor    = AcentoPrimario.copy(alpha = 0.4f),
+                        uncheckedThumbColor  = TextoSecundario,
+                        uncheckedTrackColor  = BordoSutil
+                    )
+                )
+            }
+        }
 
         // ── 5. Teclado musical ────────────────────────────────────────────────
         TecladoMusical(
@@ -161,3 +240,4 @@ fun PantallaSampler(
         )
     }
 }
+

@@ -74,9 +74,20 @@ Java_com_samplegal_MotorAudioNativo_definirIntensidade(JNIEnv* /*env*/, jobject 
 }
 
 JNIEXPORT void JNICALL
-Java_com_samplegal_MotorAudioNativo_definirFormaOnda(JNIEnv* /*env*/, jobject /*obj*/, jint tipo) {
-    if (gMotor) gMotor->definirFormaOnda(tipo);
+Java_com_samplegal_MotorAudioNativo_definirPuntosBucle(JNIEnv* /*env*/, jobject /*obj*/, jfloat inicio, jfloat fin) {
+    if (gMotor) gMotor->definirPuntosBucle(inicio, fin);
 }
+
+JNIEXPORT void JNICALL
+Java_com_samplegal_MotorAudioNativo_definirCrossfade(JNIEnv* /*env*/, jobject /*obj*/, jfloat valor) {
+    if (gMotor) gMotor->definirCrossfade(valor);
+}
+
+JNIEXPORT void JNICALL
+Java_com_samplegal_MotorAudioNativo_definirModoBucle(JNIEnv* /*env*/, jobject /*obj*/, jint modo) {
+    if (gMotor) gMotor->definirModoBucle(modo);
+}
+
 
 // ── Ficheiros ─────────────────────────────────────────────────────────────────
 
@@ -119,6 +130,12 @@ JNIEXPORT jfloat JNICALL
 Java_com_samplegal_MotorAudioNativo_nivelVU(JNIEnv* /*env*/, jobject /*obj*/) {
     if (!gMotor) return 0.0f;
     return gMotor->nivelVU();
+}
+
+JNIEXPORT jfloat JNICALL
+Java_com_samplegal_MotorAudioNativo_obterPosicionReproducion(JNIEnv* /*env*/, jobject /*obj*/) {
+    if (!gMotor) return -1.0f;
+    return gMotor->obterPosicionReproducion();
 }
 
 } // extern "C"

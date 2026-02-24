@@ -71,8 +71,10 @@ object DecodificadorAudio {
             codec.configure(formatoPista, null, null, 0)
             codec.start()
 
-            // Buffer de saída: ata ~300 segundos de audio mono a 48kHz
-            val bufferSaida    = ArrayList<Float>(frecuenciaDestino * 60)
+            // Buffer de saída: array primitivo de Float para evitar boxing ineficaz.
+            // Comezamos con bloque pequeno e redimensionamos segundo fai falta.
+            var bufferSaida = FloatArray(frecuenciaDestino * 10)
+            var mostrasEscritas = 0
             val infoBuffer     = MediaCodec.BufferInfo()
             val TIMEOUT_US     = 10_000L
             var finEntrada     = false
@@ -110,7 +112,16 @@ object DecodificadorAudio {
                     idxSaida == MediaCodec.INFO_TRY_AGAIN_LATER       -> Unit
                     idxSaida >= 0 -> {
                         val buf = codec.getOutputBuffer(idxSaida)!!
-                        pcmAFloat(buf, infoBuffer, bufferSaida, canais)
+                        
+                        // Determinar espazo necesario e redimensionar se fai falta
+                        val bytesCanal = 2
+                        val marcos = infoBuffer.size / (bytesCanal * canais)
+                        if (mostrasEscritas + marcos > bufferSaida.size) {
+                            val novaLonxitude = maxOf(bufferSaida.size * 2, mostrasEscritas + marcos)
+                            bufferSaida = bufferSaida.copyOf(novaLonxitude)
+                        }
+                        
+                        mostrasEscritas = pcmAFloat(buf, infoBuffer, bufferSaida, mostrasEscritas, canais)
                         codec.releaseOutputBuffer(idxSaida, false)
 
                         if (infoBuffer.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) {
@@ -123,13 +134,13 @@ object DecodificadorAudio {
             codec.stop()
             codec.release()
 
-            if (bufferSaida.isEmpty()) {
+            if (mostrasEscritas == 0) {
                 Log.e(LOG_TAG, "O buffer de saída está baleiro tras a decodificación")
                 return null
             }
 
-            Log.i(LOG_TAG, "Decodificación completada: ${bufferSaida.size} mostras mono")
-            bufferSaida.toFloatArray()
+            Log.i(LOG_TAG, "Decodificación completada: $mostrasEscritas mostras mono")
+            bufferSaida.copyOf(mostrasEscritas)
 
         } catch (e: Exception) {
             Log.e(LOG_TAG, "Erro durante a decodificación: ${e.message}")
@@ -139,16 +150,13 @@ object DecodificadorAudio {
         }
     }
 
-    /**
-     * Converte un ByteBuffer de PCM 16-bit (S16) ou float32 a Float normalizado.
-     * Realiza mixdown a mono se hai varios canais.
-     */
     private fun pcmAFloat(
         buf:        ByteBuffer,
         info:       MediaCodec.BufferInfo,
-        saida:      ArrayList<Float>,
+        saida:      FloatArray,
+        offset:     Int,
         canais:     Int
-    ) {
+    ): Int {
         buf.position(info.offset)
         buf.limit(info.offset + info.size)
 
@@ -156,6 +164,7 @@ object DecodificadorAudio {
         val bytesCanal   = 2
         val bytesMarco   = bytesCanal * canais
         val numMarcos    = info.size / bytesMarco
+        var idxActual    = offset
 
         for (i in 0 until numMarcos) {
             var suma = 0f
@@ -167,7 +176,8 @@ object DecodificadorAudio {
                 suma += pcm / 32768f
             }
             // Mixdown a mono (media dos canais)
-            saida.add(suma / canais)
+            saida[idxActual++] = (suma / canais)
         }
+        return idxActual
     }
 }

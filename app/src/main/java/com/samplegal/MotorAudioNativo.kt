@@ -45,11 +45,14 @@ object MotorAudioNativo {
     /** Velocidade/amplitude das notas (0.0–1.0) */
     external fun definirIntensidade(intensidade: Float)
 
-    /**
-     * Selecciona a forma de onda:
-     *  0 = Serra, 1 = Cadrada, 2 = Triángulo, 3 = Seno, 4 = Mostra cargada
-     */
-    external fun definirFormaOnda(tipo: Int)
+    /** Define os puntos de inicio e fin do bucle (0.0 - 1.0) */
+    external fun definirPuntosBucle(inicio: Float, fin: Float)
+
+    /** Define a cantidade de crossfade no loop (0.0 = sen crossfade, 1.0 = máximo) */
+    external fun definirCrossfade(valor: Float)
+
+    /** Define o modo de bucle: 0 = mostra completa + loop, 1 = só loop */
+    external fun definirModoBucle(modo: Int)
 
     // ── Ficheiros ─────────────────────────────────────────────────────────────
 
@@ -69,4 +72,7 @@ object MotorAudioNativo {
 
     /** Nivel de sinal actual para o VU meter (0.0–1.0) */
     external fun nivelVU(): Float
+
+    /** Posición de reprodución actual (0.0 - 1.0, ou -1.0 se non hai nada soando) */
+    external fun obterPosicionReproducion(): Float
 }

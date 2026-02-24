@@ -51,7 +51,10 @@ public:
     void definirVolume(float volume);           ///< 0.0 – 1.0
     void definirTon(float semitonos);           ///< semítonos relativos ao ton base
     void definirIntensidade(float intensidade); ///< 0.0 – 1.0 velocidade/amplitude
-    void definirFormaOnda(int tipo);            ///< 0=Serra, 1=Cadrada, 2=Triángulo, 3=Seno, 4=Mostra
+    void definirPuntosBucle(float inicio, float fin); ///< 0.0 - 1.0
+    void definirCrossfade(float valor);         ///< 0.0 - 1.0 (porcentaxe da lonxitude do bucle)
+    void definirModoBucle(int modo);            ///< 0 = mostra completa + loop, 1 = só loop
+
 
     // ── Carga de mostras ──────────────────────────────────────────────────────
 
@@ -75,6 +78,9 @@ public:
 
     float nivelVU() const { return mNivelVU.load(); }
 
+    /** Retorna a posición de reprodución da última voz activa (0.0 - 1.0) */
+    float obterPosicionReproducion() const;
+
 private:
     /// Crea e abre o fluxo de saída
     bool abrirFluxoSaida();
@@ -93,8 +99,17 @@ private:
     std::atomic<float>  mVolume{0.8f};
     std::atomic<float>  mTon{0.0f};
     std::atomic<float>  mIntensidade{1.0f};
-    std::atomic<int>    mFormaOnda{0};
     std::atomic<float>  mNivelVU{0.0f};
+
+    // Puntos de bucle normalizados (0.0 - 1.0), persistentes entre notas
+    std::atomic<float>  mInicioBucleNorm{0.1f};
+    std::atomic<float>  mFinBucleNorm{0.9f};
+
+    // Crossfade normalizado (0.0 - 1.0)
+    std::atomic<float>  mCrossfadeNorm{0.0f};
+
+    // Modo de bucle: 0 = mostra completa + loop, 1 = só loop
+    std::atomic<int>    mModoBucle{0};
 
     bool mInicializado{false};
 };

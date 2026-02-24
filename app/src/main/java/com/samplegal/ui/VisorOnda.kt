@@ -3,7 +3,9 @@ package com.samplegal.ui
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.*
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -11,182 +13,238 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.*
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
-import com.samplegal.R
 import com.samplegal.ui.tema.*
-import kotlin.math.max
-import kotlin.math.min
+import kotlin.math.abs
 
 /**
- * VisorOnda: visualizador central da forma de onda da mostra.
+ * VisorOnda – Visor de onda con marcadores de bucle arrastrables e indicador de tempo.
  *
- * - Debuxo PCM con liña ámbar sobre fondo escuro
- * - Marcadores de inicio/fin de bucle arrastrables
- * - Zoom vía belisco e desprazamento (pan) vía arrastre
- * - Estilo vintage con bordo laranxa/ámbar
+ * Coordenadas:
+ *   posición normalizada  p ∈ [0, 1]  →  pantalla  x = p · zoom · w + panX
+ *   pantalla  x                       →  p = (x − panX) / (zoom · w)
  */
 @Composable
 fun VisorOnda(
     datosMostra:     FloatArray?,
-    inicioBucle:     Float,          // 0.0–1.0 relativo ao total
-    finBucle:        Float,          // 0.0–1.0 relativo ao total
+    inicioBucle:     Float,
+    finBucle:        Float,
+    posicionActual:  Float = -1.0f,
     onInicioBucle:   (Float) -> Unit,
     onFinBucle:      (Float) -> Unit,
     modifier:        Modifier = Modifier
 ) {
-    var zoom  by remember { mutableStateOf(1f) }
-    var panX  by remember { mutableStateOf(0f) }  // desplazamento en píxeles
+    var zoom by remember { mutableStateOf(1f) }
+    var panX by remember { mutableStateOf(0f) }
+
+    val density       = LocalDensity.current
+    val limiarToquePx = with(density) { 40.dp.toPx() }
+    val handleSizePx  = with(density) { 20.dp.toPx() }
+
+    // rememberUpdatedState: ler valores frescos dentro de pointerInput(Unit)
+    val curInicio   by rememberUpdatedState(inicioBucle)
+    val curFin      by rememberUpdatedState(finBucle)
+    val curZoom     by rememberUpdatedState(zoom)
+    val curPanX     by rememberUpdatedState(panX)
+    val curOnInicio by rememberUpdatedState(onInicioBucle)
+    val curOnFin    by rememberUpdatedState(onFinBucle)
 
     Box(
         modifier = modifier
             .background(FondoPanel, RoundedCornerShape(6.dp))
             .border(2.dp, AcentoSecundario, RoundedCornerShape(6.dp))
-            .aspectRatio(2.5f)
     ) {
         Canvas(
             modifier = Modifier
                 .fillMaxSize()
                 .pointerInput(Unit) {
-                    // Belisco para zoom + arrastre para pan
-                    detectTransformGestures { _, pan, zoomDelta, _ ->
-                        zoom  = (zoom * zoomDelta).coerceIn(1f, 20f)
-                        panX  = (panX + pan.x).coerceIn(
-                            -(size.width * (zoom - 1f)), 0f
-                        )
+                    // Xesto único: arrastre de marcadores + zoom/pan
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        val w = size.width.toFloat()
+
+                        fun pToX(p: Float): Float = p * curZoom * w + curPanX
+                        fun xToP(x: Float): Float = (x - curPanX) / (curZoom * w)
+
+                        val xInicio = pToX(curInicio)
+                        val xFin    = pToX(curFin)
+                        val touchX  = down.position.x
+
+                        val distInicio = abs(touchX - xInicio)
+                        val distFin    = abs(touchX - xFin)
+
+                        val arrastrando = when {
+                            distInicio <= limiarToquePx && distInicio <= distFin -> 1
+                            distFin <= limiarToquePx -> 2
+                            else -> 0
+                        }
+
+                        if (arrastrando != 0) {
+                            down.consume()
+                            val pointerId = down.id
+
+                            while (true) {
+                                val ev = awaitPointerEvent()
+                                val change = ev.changes.firstOrNull { it.id == pointerId }
+                                    ?: ev.changes.firstOrNull()
+                                if (change == null || !change.pressed) break
+                                change.consume()
+                                val novo = xToP(change.position.x).coerceIn(0f, 1f)
+                                if (arrastrando == 1) {
+                                    curOnInicio(novo.coerceAtMost(curFin - 0.005f))
+                                } else {
+                                    curOnFin(novo.coerceAtLeast(curInicio + 0.005f))
+                                }
+                            }
+                        } else {
+                            var prevCentroid = down.position
+                            var prevSpan = 0f
+                            var pointCount = 1
+
+                            while (true) {
+                                val ev = awaitPointerEvent()
+                                val pressed = ev.changes.filter { it.pressed }
+                                if (pressed.isEmpty()) break
+
+                                val centroid = Offset(
+                                    pressed.map { it.position.x }.average().toFloat(),
+                                    pressed.map { it.position.y }.average().toFloat()
+                                )
+
+                                if (pressed.size >= 2) {
+                                    val span = pressed.let { pts ->
+                                        val xs = pts.map { it.position.x }
+                                        xs.max() - xs.min()
+                                    }
+                                    if (prevSpan > 1f && span > 1f) {
+                                        val zoomDelta = span / prevSpan
+                                        zoom = (zoom * zoomDelta).coerceIn(1f, 20f)
+                                    }
+                                    prevSpan = span
+                                } else {
+                                    prevSpan = 0f
+                                }
+
+                                if (pointCount == pressed.size) {
+                                    val dx = centroid.x - prevCentroid.x
+                                    panX = (panX + dx).coerceIn(
+                                        -(size.width * (zoom - 1f)), 0f
+                                    )
+                                }
+
+                                prevCentroid = centroid
+                                pointCount = pressed.size
+                                ev.changes.forEach { it.consume() }
+                            }
+                        }
                     }
                 }
         ) {
-            val w = size.width
-            val h = size.height
+            val w  = size.width
+            val h  = size.height
             val cy = h / 2f
 
-            // ── Fondo e grade ------------------------------------------------
-            // Liña central
-            drawLine(
-                color       = BordoSutil,
-                start       = Offset(0f, cy),
-                end         = Offset(w, cy),
-                strokeWidth = 1f
-            )
+            fun pToX(p: Float): Float = p * zoom * w + panX
 
-            // Liñas de grade horizontais
+            // ── Grade ────────────────────────────────────────────────────────
+            drawLine(BordoSutil, Offset(0f, cy), Offset(w, cy), strokeWidth = 1f)
             for (i in 1..3) {
                 val y = h * i / 4f
-                drawLine(
-                    color       = BordoSutil.copy(alpha = 0.4f),
-                    start       = Offset(0f, y),
-                    end         = Offset(w, y),
-                    strokeWidth = 0.5f
-                )
+                drawLine(BordoSutil.copy(alpha = 0.4f), Offset(0f, y), Offset(w, y), strokeWidth = 0.5f)
             }
 
-            // ── Forma de onda ------------------------------------------------
+            // ── Forma de onda ────────────────────────────────────────────────
             val datos = datosMostra
             if (datos != null && datos.isNotEmpty()) {
-                val pasoBase  = datos.size.toFloat() / w
-                val paso      = pasoBase / zoom
-                val offsetMostra = (-panX / w * datos.size / zoom).coerceIn(
-                    0f, (datos.size * (1f - 1f/zoom)).coerceAtLeast(0f)
-                ).toInt()
-
                 val ruta = Path()
                 var primeiro = true
-
                 for (px in 0 until w.toInt()) {
-                    val idx = (offsetMostra + px * paso).toInt()
-                        .coerceIn(0, datos.size - 1)
-                    val amplitude = datos[idx]
-                    val py = cy - amplitude * cy * 0.9f
-
-                    if (primeiro) {
-                        ruta.moveTo(px.toFloat(), py)
-                        primeiro = false
-                    } else {
-                        ruta.lineTo(px.toFloat(), py)
-                    }
+                    val p   = (px - panX) / (zoom * w)
+                    val idx = (p * datos.size).toInt().coerceIn(0, datos.size - 1)
+                    val py  = cy - datos[idx] * cy * 0.9f
+                    if (primeiro) { ruta.moveTo(px.toFloat(), py); primeiro = false }
+                    else ruta.lineTo(px.toFloat(), py)
                 }
-
-                drawPath(
-                    path  = ruta,
-                    color = AcentoPrimario,
-                    style = Stroke(width = 1.5f, cap = StrokeCap.Round)
-                )
+                drawPath(ruta, AcentoPrimario, style = Stroke(width = 1.5f, cap = StrokeCap.Round))
             } else {
-                // Sen mostra: debuxar liña sinusoidal decorativa
                 val ruta = Path()
                 for (px in 0 until w.toInt()) {
                     val t  = px / w * Math.PI * 4
                     val py = cy + kotlin.math.sin(t).toFloat() * h * 0.2f
-                    if (px == 0) ruta.moveTo(px.toFloat(), py)
-                    else ruta.lineTo(px.toFloat(), py)
+                    if (px == 0) ruta.moveTo(px.toFloat(), py) else ruta.lineTo(px.toFloat(), py)
                 }
-                drawPath(
-                    path  = ruta,
-                    color = AcentoPrimario.copy(alpha = 0.3f),
-                    style = Stroke(width = 1f)
-                )
+                drawPath(ruta, AcentoPrimario.copy(alpha = 0.3f), style = Stroke(width = 1f))
             }
 
-            // ── Marcadores de bucle -----------------------------------------
-            val xInicio = inicioBucle * w
-            val xFin    = finBucle    * w
+            // ── Marcadores de bucle ──────────────────────────────────────────
+            val xI = pToX(inicioBucle)
+            val xF = pToX(finBucle)
+            val hs = handleSizePx
 
-            // Zona de bucle resaltada
-            drawRect(
-                color     = AcentoPrimario.copy(alpha = 0.08f),
-                topLeft   = Offset(xInicio, 0f),
-                size      = androidx.compose.ui.geometry.Size(xFin - xInicio, h)
-            )
+            // Zona resaltada
+            val clI = xI.coerceIn(0f, w); val clF = xF.coerceIn(0f, w)
+            if (clF > clI) {
+                drawRect(AcentoPrimario.copy(alpha = 0.12f),
+                    topLeft = Offset(clI, 0f),
+                    size = androidx.compose.ui.geometry.Size(clF - clI, h))
+            }
 
-            // Liña de inicio de bucle
-            drawLine(
-                color       = AcentoBrillante,
-                start       = Offset(xInicio, 0f),
-                end         = Offset(xInicio, h),
-                strokeWidth = 2f
-            )
-            // Liña de fin de bucle
-            drawLine(
-                color       = AcentoSecundario,
-                start       = Offset(xFin, 0f),
-                end         = Offset(xFin, h),
-                strokeWidth = 2f
-            )
+            // Marcador INICIO
+            if (xI in -100f..w + 100f) {
+                drawLine(AcentoBrillante, Offset(xI, 0f), Offset(xI, h), strokeWidth = 3f)
+                drawPath(Path().apply {
+                    moveTo(xI, 0f); lineTo(xI + hs, hs * 0.6f); lineTo(xI, hs * 1.2f); close()
+                }, AcentoBrillante)
+                drawPath(Path().apply {
+                    moveTo(xI, h); lineTo(xI + hs, h - hs * 0.6f); lineTo(xI, h - hs * 1.2f); close()
+                }, AcentoBrillante)
+            }
+
+            // Marcador FIN
+            if (xF in -100f..w + 100f) {
+                drawLine(AcentoSecundario, Offset(xF, 0f), Offset(xF, h), strokeWidth = 3f)
+                drawPath(Path().apply {
+                    moveTo(xF, 0f); lineTo(xF - hs, hs * 0.6f); lineTo(xF, hs * 1.2f); close()
+                }, AcentoSecundario)
+                drawPath(Path().apply {
+                    moveTo(xF, h); lineTo(xF - hs, h - hs * 0.6f); lineTo(xF, h - hs * 1.2f); close()
+                }, AcentoSecundario)
+            }
+
+            // ── Indicador de tempo ───────────────────────────────────────────
+            if (posicionActual >= 0f) {
+                val xPlay = pToX(posicionActual)
+                if (xPlay in 0f..w) {
+                    drawLine(
+                        androidx.compose.ui.graphics.Color.White,
+                        Offset(xPlay, 0f), Offset(xPlay, h), strokeWidth = 2f
+                    )
+                    drawCircle(
+                        androidx.compose.ui.graphics.Color.White,
+                        radius = 4f, center = Offset(xPlay, 4f)
+                    )
+                }
+            }
         }
 
-        // ── Etiquetas dos marcadores -----------------------------------------
+        // ── Etiquetas ────────────────────────────────────────────────────────
         Row(
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(4.dp),
+            modifier = Modifier.align(Alignment.TopStart).padding(start = 28.dp, top = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(
-                text  = "[ ${(inicioBucle * 100).toInt()}%",
-                color = AcentoBrillante,
-                style = TipografiaApp.labelMedium
-            )
-            Text(
-                text  = "${(finBucle * 100).toInt()}% ]",
-                color = AcentoSecundario,
-                style = TipografiaApp.labelMedium
-            )
+            Text("[ ${(inicioBucle * 100).toInt()}%", color = AcentoBrillante, style = TipografiaApp.labelMedium)
+            Text("${(finBucle * 100).toInt()}% ]", color = AcentoSecundario, style = TipografiaApp.labelMedium)
         }
 
-        // Indicador de zoom
         Text(
-            text     = "×${String.format("%.1f", zoom)}",
-            color    = TextoSecundario,
-            style    = TipografiaApp.labelMedium,
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(4.dp)
+            "×${String.format("%.1f", zoom)}",
+            color = TextoSecundario, style = TipografiaApp.labelMedium,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(4.dp)
         )
     }
 }

@@ -3,6 +3,7 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <oboe/Oboe.h>
 
 namespace samplegal {
 
@@ -56,9 +57,8 @@ private:
     std::atomic<EstadoGravacion>    mEstado{EstadoGravacion::PREPARADA};
     int32_t                         mFrecuenciaMostra{48000};
 
-    // Fluxo de entrada de Oboe (xestionado como punteiro opaco para evitar
-    // dependencias circulares; realmente é oboe::AudioStream*)
-    void* mFluxoEntrada{nullptr};
+    std::shared_ptr<oboe::AudioStream> mFluxoEntrada;
+    std::unique_ptr<oboe::AudioStreamDataCallback> mCallbackEntrada;
 };
 
 } // namespace samplegal

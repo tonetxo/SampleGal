@@ -44,7 +44,7 @@ Gravacion::Gravacion(size_t capacidadeMaximaFotogramas)
 bool Gravacion::inicializar(int32_t frecuenciaMostra) {
     mFrecuenciaMostra = frecuenciaMostra;
 
-    auto* callbackPtr = new CallbackEntrada(*this);
+    mCallbackEntrada.reset(new CallbackEntrada(*this));
 
     oboe::AudioStreamBuilder constructor;
     constructor.setDirection(oboe::Direction::Input)
@@ -53,19 +53,16 @@ bool Gravacion::inicializar(int32_t frecuenciaMostra) {
                ->setFormat(oboe::AudioFormat::Float)
                ->setChannelCount(oboe::ChannelCount::Mono)
                ->setSampleRate(frecuenciaMostra)
-               ->setDataCallback(callbackPtr);
+               ->setDataCallback(mCallbackEntrada.get());
 
-    std::shared_ptr<oboe::AudioStream> fluxo;
-    oboe::Result resultado = constructor.openStream(fluxo);
+    oboe::Result resultado = constructor.openStream(mFluxoEntrada);
     if (resultado != oboe::Result::OK) {
         LOGE("Non se puido abrir o fluxo de entrada: %s", oboe::convertToText(resultado));
-        delete callbackPtr;
+        mCallbackEntrada.reset();
         return false;
     }
 
-    mFluxoEntrada = fluxo.get();
-    // Nota: gardamos o callback de forma estática para este exemplo.
-    // Nunha implementación completa usaríase RAII con punteiros propietarios.
+    // Oboe retén as referencias internamente, pero gardamos o shared_ptr para non destruílo
 
     LOGI("Módulo de gravación inicializado: %d Hz mono", frecuenciaMostra);
     return true;
@@ -73,10 +70,10 @@ bool Gravacion::inicializar(int32_t frecuenciaMostra) {
 
 void Gravacion::liberar() {
     if (mFluxoEntrada) {
-        auto* fluxo = reinterpret_cast<oboe::AudioStream*>(mFluxoEntrada);
-        fluxo->stop();
-        fluxo->close();
-        mFluxoEntrada = nullptr;
+        mFluxoEntrada->stop();
+        mFluxoEntrada->close();
+        mFluxoEntrada.reset();
+        mCallbackEntrada.reset();
     }
 }
 
@@ -85,7 +82,7 @@ void Gravacion::liberar() {
 void Gravacion::iniciar() {
     mEstado.store(EstadoGravacion::GRAVANDO);
     if (mFluxoEntrada) {
-        reinterpret_cast<oboe::AudioStream*>(mFluxoEntrada)->start();
+        mFluxoEntrada->start();
     }
     LOGI("Gravación iniciada");
 }
@@ -93,7 +90,7 @@ void Gravacion::iniciar() {
 void Gravacion::deter() {
     mEstado.store(EstadoGravacion::REMATADA);
     if (mFluxoEntrada) {
-        reinterpret_cast<oboe::AudioStream*>(mFluxoEntrada)->stop();
+        mFluxoEntrada->stop();
     }
     mPosFinal = mBuffer.size();
     LOGI("Gravación rematada: %zu fotogramas capturados", mPosFinal);

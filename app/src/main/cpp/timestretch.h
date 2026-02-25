@@ -76,6 +76,10 @@ private:
 
   /// Mostras de latencia que aínda quedan por descartar da saída
   int32_t mMostrasDescartar{0};
+
+  /// Buffer pre-alocado para descartar latencia sen facer mallocs no fío de
+  /// audio
+  std::vector<float> mScratchBuffer;
 };
 
 } // namespace samplegal

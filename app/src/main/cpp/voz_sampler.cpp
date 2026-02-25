@@ -109,38 +109,38 @@ float VozSampler::lerMostraBuffer() {
 
   float mostra = lerInterpolada(mPosicion);
 
-  // ── Crossfade: mesturar coas mostras do inicio do bucle cando nos achegamos
-  // ao fin ──
-  if (mBucleActivo && mLonxitudeCrossfade > 0) {
+  // ── Crossfade: mesturar coas mostras previas ao inicio do bucle cando nos
+  // achegamos ao fin ── Limitamos o crossfade para non ler antes de 0 nin ser
+  // máis longo que o propio bucle
+  size_t lonxitudeBucle =
+      mFinBucle > mInicioBucle ? mFinBucle - mInicioBucle : 0;
+  int32_t maxCrossfade =
+      static_cast<int32_t>(std::min(mInicioBucle, lonxitudeBucle));
+  int32_t crossfade = std::min(mLonxitudeCrossfade, maxCrossfade);
+
+  if (mBucleActivo && crossfade > 0) {
     double finBucle = static_cast<double>(mFinBucle);
     double inicioBucle = static_cast<double>(mInicioBucle);
-    double inicioFade = finBucle - static_cast<double>(mLonxitudeCrossfade);
+    double crossfadeLen = static_cast<double>(crossfade);
+    double inicioFade = finBucle - crossfadeLen;
 
     if (mPosicion >= inicioFade && mPosicion < finBucle) {
       // Progreso do fade de 0.0 (inicio do fade) a 1.0 (fin do bucle)
-      double progreso =
-          (mPosicion - inicioFade) / static_cast<double>(mLonxitudeCrossfade);
+      double progreso = (mPosicion - inicioFade) / crossfadeLen;
       float alpha = static_cast<float>(progreso);
 
-      // A mostra do inicio do bucle debe avanzar ao mesmo ritmo que a
-      // reprodución actual
+      // A mostra de entrada debe rematar EXACTAMENTE en inicioBucle cando acabe
+      // o fade. Polo tanto, empeza en inicioBucle - crossfadeLen.
       double offsetFade = mPosicion - inicioFade;
-      double posInicio = inicioBucle + offsetFade;
-
-      // Protexer lectura fóra de límites se o inicio + offset supera o fin do
-      // bucle ou da mostra
-      if (posInicio >= static_cast<double>(mFinBucle)) {
-        posInicio = inicioBucle +
-                    std::fmod(posInicio - static_cast<double>(mFinBucle),
-                              static_cast<double>(mFinBucle - mInicioBucle));
-      }
+      double posInicio = inicioBucle - crossfadeLen + offsetFade;
 
       float mostraInicio = lerInterpolada(posInicio);
 
-      // Equal-power crossfade (coseno aproximado para mellor mantemento da
-      // enerxía)
-      float gainOut = std::cos(alpha * M_PI * 0.5f);
-      float gainIn = std::sin(alpha * M_PI * 0.5f);
+      // Crossfade lineal (equal-gain) ideal para sinais altamente
+      // correlacionadas coma os bucles (evita un pico de volume +3dB no centro
+      // do fade que causaba distorsión AM nos agudos)
+      float gainOut = 1.0f - alpha;
+      float gainIn = alpha;
       mostra = mostra * gainOut + mostraInicio * gainIn;
     }
   }
@@ -233,15 +233,16 @@ void VozSampler::render(float *bufferSaida, int32_t numFotogramas) {
         break;
       }
 
-      // Resetar buffer de saída para a nova ronda
+      // Resetar buffer de saída para a nova ronda (mantendo a capacidade)
       mTsBufferSaida.clear();
       mTsIndiceSaida = 0;
 
       int32_t requiridas = std::max(0, mTimeStretch.obterMostrasRequeridas());
 
       if (requiridas > 0) {
-        // Asegurar capacidade sen realocar cada vez
-        if (static_cast<int32_t>(mTsBufferEntrada.size()) < requiridas) {
+        // Asegurar capacidade (resize só aloca memoria se crecemos por riba da
+        // capacidade actual)
+        if (mTsBufferEntrada.size() < (size_t)requiridas) {
           mTsBufferEntrada.resize(requiridas);
         }
 
@@ -251,11 +252,18 @@ void VozSampler::render(float *bufferSaida, int32_t numFotogramas) {
         }
 
         // Procesar e recuperar todo o dispoñible
+        // NOTA: procesar chamará a std::vector::resize no buffer de saída,
+        // polo que debemos ter reservado espazo dabondo antes.
+        if (mTsBufferSaida.capacity() < 4096)
+          mTsBufferSaida.reserve(4096);
+
         mTimeStretch.procesar(mTsBufferEntrada.data(), requiridas,
                               mTsBufferSaida, 0);
       } else {
         // RubberBand non necesita máis entrada, só recuperar saída
         int32_t necesarias = numFotogramas - mostrasXeradas;
+        if (mTsBufferSaida.capacity() < (size_t)necesarias)
+          mTsBufferSaida.reserve(necesarias);
         mTimeStretch.recuperar(mTsBufferSaida, necesarias);
       }
 

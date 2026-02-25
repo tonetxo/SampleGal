@@ -15,20 +15,18 @@ void TimeStretch::configurar(int32_t frecuenciaMostra) {
   }
   mFrecuenciaMostra = frecuenciaMostra;
 
-  // RubberBand R3 (Finer) engine en modo "Clean".
+  // RubberBand R2 (Faster) engine.
   //
-  // NOTA: Volvemos ao motor R3 pola súa estabilidade e falta de clics,
-  // pero desactivamos a preservación de formantes para recuperar o
-  // brillo natural da mostra e evitar o son "abafado" ou a "vinilo".
-  // - OptionEngineFiner: Motor R3 de alta calidade.
-  // - OptionPitchHighConsistency: Estabilidade en cambios térmicos/dinámicos.
-  // - OptionPitchHighQuality: Máxima calidade de procesamento.
+  // NOTA: Cambiamos ao motor R2 (Faster) porque R3 é demasiado pesado
+  // para o fío de audio deste hardware, causando clics de CPU.
+  // Mantemos o resto de optimizacións de memoria e padding.
   //
   RubberBand::RubberBandStretcher::Options options =
       RubberBand::RubberBandStretcher::OptionProcessRealTime |
-      RubberBand::RubberBandStretcher::OptionEngineFiner |
+      RubberBand::RubberBandStretcher::OptionEngineFaster |
       RubberBand::RubberBandStretcher::OptionPitchHighQuality |
-      RubberBand::RubberBandStretcher::OptionPitchHighConsistency;
+      RubberBand::RubberBandStretcher::OptionPitchHighConsistency |
+      RubberBand::RubberBandStretcher::OptionSmoothingOff;
 
   mStretcher = std::make_unique<RubberBand::RubberBandStretcher>(
       mFrecuenciaMostra, 1, options, 1.0, 1.0);
@@ -74,6 +72,9 @@ void TimeStretch::reiniciar() {
   }
 
   mMostrasDescartar = static_cast<int32_t>(mStretcher->getStartDelay());
+
+  // Pre-alocar buffer de "lixo" para o fío de audio
+  mScratchBuffer.assign(4096, 0.0f);
 }
 
 int32_t TimeStretch::obterMostrasRequeridas() const {
@@ -112,15 +113,21 @@ void TimeStretch::procesar(const float *entrada, int32_t numMostrasEntrada,
   // saída
   if (mMostrasDescartar > 0) {
     int aDescartar = std::min(mMostrasDescartar, recuperables);
-    std::vector<float> lixo(aDescartar);
-    float *punteirosLixo[1] = {lixo.data()};
-    mStretcher->retrieve(punteirosLixo, aDescartar);
+    int procesadas = 0;
+    while (procesadas < aDescartar) {
+      int chunk = std::min(aDescartar - procesadas, (int)mScratchBuffer.size());
+      float *punteirosLixo[1] = {mScratchBuffer.data()};
+      mStretcher->retrieve(punteirosLixo, chunk);
+      procesadas += chunk;
+    }
     mMostrasDescartar -= aDescartar;
     recuperables -= aDescartar;
     if (recuperables <= 0)
       return;
   }
 
+  // NOTA: O vector 'saida' DEBE ter capacidade abondo (reserve)
+  // feita polo chamador (VozSampler) para evitar mallocs aquí.
   size_t inicio = saida.size();
   saida.resize(inicio + recuperables);
 
@@ -140,9 +147,13 @@ int32_t TimeStretch::recuperar(std::vector<float> &saida, int32_t maxMostras) {
   // Descartar latencia se aínda queda
   if (mMostrasDescartar > 0) {
     int aDescartar = std::min(mMostrasDescartar, recuperables);
-    std::vector<float> lixo(aDescartar);
-    float *punteirosLixo[1] = {lixo.data()};
-    mStretcher->retrieve(punteirosLixo, aDescartar);
+    int procesadas = 0;
+    while (procesadas < aDescartar) {
+      int chunk = std::min(aDescartar - procesadas, (int)mScratchBuffer.size());
+      float *punteirosLixo[1] = {mScratchBuffer.data()};
+      mStretcher->retrieve(punteirosLixo, chunk);
+      procesadas += chunk;
+    }
     mMostrasDescartar -= aDescartar;
     recuperables -= aDescartar;
     if (recuperables <= 0)

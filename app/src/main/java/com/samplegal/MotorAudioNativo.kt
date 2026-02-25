@@ -31,8 +31,22 @@ object MotorAudioNativo {
     /** Inicia a captura de audio desde o micrófono */
     external fun iniciarGravacion()
 
-    /** Detén a gravación e transfire o gravado como mostra */
+    /** Detén a gravación e transfire o gravado como mostra reproducible */
     external fun deterGravacion()
+
+    // ── Gravación de Saída (Debug) ────────────────────────────────────────────
+
+    /** Inicia a captura do audio final mezclado (post-stretch) */
+    external fun iniciarGravacionSalida()
+
+    /** Detén a captura de saída */
+    external fun deterGravacionSalida()
+
+    /** Indica se o motor está capturando a saída */
+    external fun estaGravandoSalida(): Boolean
+
+    /** Devolve os datos da última captura de saída como FloatArray */
+    external fun obterDatosGravacionSalida(): FloatArray?
 
     // ── Parámetros ────────────────────────────────────────────────────────────
 

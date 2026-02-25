@@ -49,16 +49,19 @@ fun PantallaSampler(
     var crossfade      by remember { mutableStateOf(0f) }
     var soLoop         by remember { mutableStateOf(false) }
     var timestretch    by remember { mutableStateOf(false) }
+    var estaGravandoSaida by remember { mutableStateOf(false) }
 
     // Actualizar VU meter e posición cada ~50ms mentres o motor está activo
     LaunchedEffect(motorActivo) {
         while (motorActivo) {
             nivelVU        = MotorAudioNativo.nivelVU()
             posicionActual = MotorAudioNativo.obterPosicionReproducion()
+            estaGravandoSaida = MotorAudioNativo.estaGravandoSalida()
             delay(50L)
         }
         nivelVU        = 0f
         posicionActual = -1.0f
+        estaGravandoSaida = false
     }
 
     // Lanzador para abrir ficheiros de audio e decodificalos a PCM
@@ -118,6 +121,20 @@ fun PantallaSampler(
                 } else {
                     MotorAudioNativo.iniciarGravacion()
                     estaGravando = true
+                }
+            },
+            estaGravandoSalida = estaGravandoSaida,
+            onToggleGravacionSalida = {
+                if (estaGravandoSaida) {
+                    MotorAudioNativo.deterGravacionSalida()
+                    estaGravandoSaida = false
+                    val datos = MotorAudioNativo.obterDatosGravacionSalida()
+                    if (datos != null) {
+                        com.samplegal.utils.GravadorWav.gardarWav(contexto, datos)
+                    }
+                } else {
+                    MotorAudioNativo.iniciarGravacionSalida()
+                    estaGravandoSaida = true
                 }
             },
             onAbrirFicheiro   = {

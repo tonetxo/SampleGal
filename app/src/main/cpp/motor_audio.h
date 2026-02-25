@@ -1,10 +1,10 @@
 #pragma once
+#include "gravacion.h"
+#include "voz_sampler.h"
+#include <atomic>
+#include <memory>
 #include <oboe/Oboe.h>
 #include <vector>
-#include <memory>
-#include <atomic>
-#include "voz_sampler.h"
-#include "gravacion.h"
 
 namespace samplegal {
 
@@ -24,98 +24,110 @@ static constexpr int32_t kTamanoBuffer = 256;
  */
 class MotorAudio : public oboe::AudioStreamDataCallback {
 public:
-    MotorAudio();
-    ~MotorAudio();
+  MotorAudio();
+  ~MotorAudio();
 
-    /// Inicializa os fluxos de Oboe (saída + entrada)
-    bool inicializar();
+  /// Inicializa os fluxos de Oboe (saída + entrada)
+  bool inicializar();
 
-    /// Libera todos os recursos de audio
-    void liberar();
+  /// Libera todos os recursos de audio
+  void liberar();
 
-    // ── Reprodución ──────────────────────────────────────────────────────────
+  // ── Reprodución ──────────────────────────────────────────────────────────
 
-    /// Activa unha voz para a nota MIDI indicada (0-127)
-    void notaActivada(int nota);
+  /// Activa unha voz para a nota MIDI indicada (0-127)
+  void notaActivada(int nota);
 
-    /// Desactiva a voz da nota MIDI indicada
-    void notaDesactivada(int nota);
+  /// Desactiva a voz da nota MIDI indicada
+  void notaDesactivada(int nota);
 
-    // ── Gravación ────────────────────────────────────────────────────────────
+  // ── Gravación ────────────────────────────────────────────────────────────
 
-    void iniciarGravacion();
-    void deterGravacion();
+  void iniciarGravacion();
+  void deterGravacion();
 
-    // ── Parámetros globais ────────────────────────────────────────────────────
+  // ── Gravación de Saída (Debug) ───────────────────────────────────────────
+  void iniciarGrabacionSalida();
+  void deterGrabacionSalida();
+  bool estaGrabandoSalida() const { return mGrabandoSalida.load(); }
+  void obterDatosGravacionSalida(const float **datos, size_t *lonxitude) const;
 
-    void definirVolume(float volume);           ///< 0.0 – 1.0
-    void definirTon(float semitonos);           ///< semítonos relativos ao ton base
-    void definirIntensidade(float intensidade); ///< 0.0 – 1.0 velocidade/amplitude
-    void definirPuntosBucle(float inicio, float fin); ///< 0.0 - 1.0
-    void definirCrossfade(float valor);         ///< 0.0 - 1.0 (porcentaxe da lonxitude do bucle)
-    void definirModoBucle(int modo);            ///< 0 = mostra completa + loop, 1 = só loop
-    void activarTimeStretch(bool activo);       ///< Activa pitch shift con preservación de duración
+  // ── Parámetros globais ────────────────────────────────────────────────────
 
+  void definirVolume(float volume); ///< 0.0 – 1.0
+  void definirTon(float semitonos); ///< semítonos relativos ao ton base
+  void
+  definirIntensidade(float intensidade); ///< 0.0 – 1.0 velocidade/amplitude
+  void definirPuntosBucle(float inicio, float fin); ///< 0.0 - 1.0
+  void definirCrossfade(
+      float valor); ///< 0.0 - 1.0 (porcentaxe da lonxitude do bucle)
+  void definirModoBucle(int modo); ///< 0 = mostra completa + loop, 1 = só loop
+  void activarTimeStretch(
+      bool activo); ///< Activa pitch shift con preservación de duración
 
-    // ── Carga de mostras ──────────────────────────────────────────────────────
+  // ── Carga de mostras ──────────────────────────────────────────────────────
 
-    /// Carga un ficheiro WAV/OGG na mostra compartida
-    bool cargarMostra(const char* ruta);
+  /// Carga un ficheiro WAV/OGG na mostra compartida
+  bool cargarMostra(const char *ruta);
 
-    /// Carga datos PCM float32 mono xa decodificados (ex: desde MediaCodec en Kotlin)
-    /// Permite soportar MP3 e calquera formato decodificable por Android
-    bool cargarMostraPCM(const float* datos, size_t numMostras);
+  /// Carga datos PCM float32 mono xa decodificados (ex: desde MediaCodec en
+  /// Kotlin) Permite soportar MP3 e calquera formato decodificable por Android
+  bool cargarMostraPCM(const float *datos, size_t numMostras);
 
-    void obterDatosMostra(const float** datos, size_t* lonxitude) const;
+  void obterDatosMostra(const float **datos, size_t *lonxitude) const;
 
-    // ── Callback de Oboe ──────────────────────────────────────────────────────
+  // ── Callback de Oboe ──────────────────────────────────────────────────────
 
-    oboe::DataCallbackResult onAudioReady(
-        oboe::AudioStream* fluxo,
-        void* audioData,
-        int32_t numFotogramas) override;
+  oboe::DataCallbackResult onAudioReady(oboe::AudioStream *fluxo,
+                                        void *audioData,
+                                        int32_t numFotogramas) override;
 
-    // ── Métricas (para o VU meter) ────────────────────────────────────────────
+  // ── Métricas (para o VU meter) ────────────────────────────────────────────
 
-    float nivelVU() const { return mNivelVU.load(); }
+  float nivelVU() const { return mNivelVU.load(); }
 
-    /** Retorna a posición de reprodución da última voz activa (0.0 - 1.0) */
-    float obterPosicionReproducion() const;
+  /** Retorna a posición de reprodución da última voz activa (0.0 - 1.0) */
+  float obterPosicionReproducion() const;
 
 private:
-    /// Crea e abre o fluxo de saída
-    bool abrirFluxoSaida();
+  /// Crea e abre o fluxo de saída
+  bool abrirFluxoSaida();
 
-    /// Reinicia o motor tras un desconecte de dispositivo
-    void reiniciarFluxo();
+  /// Reinicia o motor tras un desconecte de dispositivo
+  void reiniciarFluxo();
 
-    std::shared_ptr<oboe::AudioStream>  mFluxoSaida;
-    std::vector<VozSampler>             mVoces{kNumVoces};
-    Gravacion                           mGravacion;
+  std::shared_ptr<oboe::AudioStream> mFluxoSaida;
+  std::vector<VozSampler> mVoces{kNumVoces};
+  Gravacion mGravacion;
 
-    // Mostra compartida entre voces
-    std::vector<float>  mDatosMostra;
+  // Mostra compartida entre voces
+  std::vector<float> mDatosMostra;
 
-    // Parámetros (acceso atómico desde o callback de audio)
-    std::atomic<float>  mVolume{0.8f};
-    std::atomic<float>  mTon{0.0f};
-    std::atomic<float>  mIntensidade{1.0f};
-    std::atomic<float>  mNivelVU{0.0f};
+  // Buffer de gravación de saída (para debug de clics)
+  std::vector<float> mBufferGrabacionSalida;
+  size_t mIndiceGrabacionSalida{0};
+  std::atomic<bool> mGrabandoSalida{false};
 
-    // Puntos de bucle normalizados (0.0 - 1.0), persistentes entre notas
-    std::atomic<float>  mInicioBucleNorm{0.1f};
-    std::atomic<float>  mFinBucleNorm{0.9f};
+  // Parámetros (acceso atómico desde o callback de audio)
+  std::atomic<float> mVolume{0.8f};
+  std::atomic<float> mTon{0.0f};
+  std::atomic<float> mIntensidade{1.0f};
+  std::atomic<float> mNivelVU{0.0f};
 
-    // Crossfade normalizado (0.0 - 1.0)
-    std::atomic<float>  mCrossfadeNorm{0.0f};
+  // Puntos de bucle normalizados (0.0 - 1.0), persistentes entre notas
+  std::atomic<float> mInicioBucleNorm{0.1f};
+  std::atomic<float> mFinBucleNorm{0.9f};
 
-    // Modo de bucle: 0 = mostra completa + loop, 1 = só loop
-    std::atomic<int>    mModoBucle{0};
+  // Crossfade normalizado (0.0 - 1.0)
+  std::atomic<float> mCrossfadeNorm{0.0f};
 
-    // TimeStretch: pitch shift con preservación de duración
-    std::atomic<bool>   mTimeStretchActivo{false};
+  // Modo de bucle: 0 = mostra completa + loop, 1 = só loop
+  std::atomic<int> mModoBucle{0};
 
-    bool mInicializado{false};
+  // TimeStretch: pitch shift con preservación de duración
+  std::atomic<bool> mTimeStretchActivo{false};
+
+  bool mInicializado{false};
 };
 
 } // namespace samplegal

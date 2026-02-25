@@ -43,6 +43,8 @@ fun BarraSuperior(
     onToggleMotor:     () -> Unit,
     onCortar:          () -> Unit,
     onToggleGravacion: () -> Unit,
+    onToggleGravacionSalida: () -> Unit = {},
+    estaGravandoSalida: Boolean = false,
     onAbrirFicheiro:   () -> Unit,
     onReproducir:      () -> Unit,
     modifier:          Modifier = Modifier
@@ -84,6 +86,13 @@ fun BarraSuperior(
                 activa   = estaGravando,
                 corActiva = Alerta,
                 onClick  = onToggleGravacion
+            )
+            IconaAccion(
+                emoji     = "📻",
+                etiqueta  = "Rec Out",
+                activa    = estaGravandoSalida,
+                corActiva = AcentoBrillante,
+                onClick   = onToggleGravacionSalida
             )
             IconaAccion(
                 emoji    = "📁",

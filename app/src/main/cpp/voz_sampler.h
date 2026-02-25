@@ -1,17 +1,12 @@
 #pragma once
-#include <vector>
-#include <atomic>
 #include "timestretch.h"
+#include <atomic>
+#include <vector>
 
 namespace samplegal {
 
 /// Estado dunha voz individual
-enum class EstadoVoz {
-    LIBRE,
-    ATACANDO,
-    MANTEMENTO,
-    LIBERANDO
-};
+enum class EstadoVoz { LIBRE, ATACANDO, MANTEMENTO, LIBERANDO };
 
 /**
  * VozSampler: reproduce un buffer PCM float32 cargado externamente.
@@ -20,85 +15,88 @@ enum class EstadoVoz {
  */
 class VozSampler {
 public:
-    VozSampler();
+  VozSampler();
 
-    /// Activa a voz para a nota MIDI dada co volume indicado
-    void activar(int nota, float velocidade,
-                 const float* datosMostra, size_t lonxitudeMostra,
-                 int32_t frecuenciaMostra);
+  /// Activa a voz para a nota MIDI dada co volume indicado
+  void activar(int nota, float velocidade, const float *datosMostra,
+               size_t lonxitudeMostra, int32_t frecuenciaMostra);
 
-    /// Inicia a fase de liberación (ADSR)
-    void liberarNota();
+  /// Inicia a fase de liberación (ADSR)
+  void liberarNota();
 
-    /// Xera os seguintes [numFotogramas] estéreo no buffer de saída (sumando)
-    void render(float* bufferSaida, int32_t numFotogramas);
+  /// Xera os seguintes [numFotogramas] estéreo no buffer de saída (sumando)
+  void render(float *bufferSaida, int32_t numFotogramas);
 
-    bool estaActiva() const;
-    int obterNota() const { return mNotaActual; }
+  bool estaActiva() const;
+  int obterNota() const { return mNotaActual; }
 
-    /** Devolve a posición de lectura normalizada (0.0 - 1.0) respecto á mostra */
-    float obterPosicionRelativa() const {
-        if (mLonxitudeMostra > 0) {
-            return static_cast<float>(mPosicion / static_cast<double>(mLonxitudeMostra));
-        }
-        return 0.0f;
+  /** Devolve a posición de lectura normalizada (0.0 - 1.0) respecto á mostra */
+  float obterPosicionRelativa() const {
+    if (mLonxitudeMostra > 0) {
+      return static_cast<float>(mPosicion /
+                                static_cast<double>(mLonxitudeMostra));
     }
+    return 0.0f;
+  }
 
-    // ── Parámetros de bucle ───────────────────────────────────────────────────
+  // ── Parámetros de bucle ───────────────────────────────────────────────────
 
-    void definirPuntosBucle(size_t inicio, size_t fin);
-    void desactivarBucle();
-    void definirCrossfade(int32_t mostras);
-    void definirPosicionInicial(double posicion);
+  void definirPuntosBucle(size_t inicio, size_t fin);
+  void desactivarBucle();
+  void definirCrossfade(int32_t mostras);
+  void definirPosicionInicial(double posicion);
 
-    /// Activa/desactiva o pitch shift con preservación de duración (WSOLA)
-    void activarTimeStretch(bool activo);
+  /// Activa/desactiva o pitch shift con preservación de duración (WSOLA)
+  void activarTimeStretch(bool activo);
 
 private:
-    // Converte nota MIDI a frecuencia en Hz
-    static float notaAFrecuencia(int nota);
+  // Converte nota MIDI a frecuencia en Hz
+  static float notaAFrecuencia(int nota);
 
-    // Reproduce a seguinte mostra do buffer cargado (con resampling e crossfade)
-    float lerMostraBuffer();
+  // Reproduce a seguinte mostra do buffer cargado (con resampling e crossfade)
+  float lerMostraBuffer();
 
-    EstadoVoz   mEstado{EstadoVoz::LIBRE};
+  EstadoVoz mEstado{EstadoVoz::LIBRE};
 
-    // Parámetros de nota
-    int     mNotaActual{-1};
-    float   mFrecuencia{440.0f};
-    float   mVelocidade{1.0f};
+  // Parámetros de nota
+  int mNotaActual{-1};
+  float mFrecuencia{440.0f};
+  float mVelocidade{1.0f};
 
-    // Posición de lectura no buffer (precisa de punto flotante para resampling)
-    double  mPosicion{0.0};
+  // Posición de lectura no buffer (precisa de punto flotante para resampling)
+  double mPosicion{0.0};
 
-    // Incremento de posición por fotograma (ratio de resampling)
-    double  mIncremento{1.0};
+  // Incremento de posición por fotograma (ratio de resampling)
+  double mIncremento{1.0};
 
-    // Frecuencia de mostra do dispositivo
-    int32_t mFrecuenciaMostra{48000};
+  // Frecuencia de mostra do dispositivo
+  int32_t mFrecuenciaMostra{48000};
 
-    // Buffer da mostra (punteiro a datos externos, non propietario)
-    const float* mDatosMostra{nullptr};
-    size_t       mLonxitudeMostra{0};
+  // Buffer da mostra (punteiro a datos externos, non propietario)
+  const float *mDatosMostra{nullptr};
+  size_t mLonxitudeMostra{0};
 
-    // Marcadores de bucle
-    size_t  mInicioBucle{0};
-    size_t  mFinBucle{0};
-    bool    mBucleActivo{false};
+  // Marcadores de bucle
+  size_t mInicioBucle{0};
+  size_t mFinBucle{0};
+  bool mBucleActivo{false};
 
-    // Crossfade regulable (en mostras, 0 = sen crossfade)
-    int32_t mLonxitudeCrossfade{0};
+  // Crossfade regulable (en mostras, 0 = sen crossfade)
+  int32_t mLonxitudeCrossfade{0};
 
-    // ADSR simplificado
-    float   mEnvelope{0.0f};
-    static constexpr float kAtaque   = 0.001f; // por fotograma
-    static constexpr float kRelease  = 0.005f;
+  // ADSR simplificado
+  float mEnvelope{0.0f};
+  static constexpr float kAtaque = 0.001f; // por fotograma
+  static constexpr float kRelease = 0.005f;
 
-    // TimeStretch WSOLA para pitch shift con preservación de duración
-    TimeStretch mTimeStretch;
-    bool        mTimeStretchActivo{false};
-    std::vector<float> mTsBufferEntrada;   // buffer temporal de entrada para WSOLA
-    std::vector<float> mTsBufferSaida;     // buffer de saída procesado por WSOLA
+  // TimeStretch WSOLA para pitch shift con preservación de duración
+  TimeStretch mTimeStretch;
+  bool mTimeStretchActivo{false};
+  std::vector<float>
+      mTsBufferEntrada; // buffer temporal de entrada para RubberBand
+  std::vector<float> mTsBufferSaida; // buffer de saída procesado por RubberBand
+  int32_t mTsIndiceSaida{
+      0}; // índice de lectura no buffer de saída (evita erase)
 };
 
 } // namespace samplegal

@@ -17,8 +17,9 @@ SampleGal é un sampler musical en desenvolvemento nativo para Android (Kotlin +
 A arquitectura de audio estéreo principal estabilizouse e os artefactos foron eliminados en gran medida. Actualmente non hai fallos críticos de reprodución de audio identificados.
 
 ## Tarefas Pendentes (Próximos Pasos)
-1. **Refinar a xestión de ADSR/Release** cando o stretch está activo para evitar posibles cortes abruptos en notas longas ao soltar a tecla.
-2. **Implementación de LFO/Moduladores** e a sección de filtros (VCF) planeados para o deseño de SampleGal.
+1. **ADSR e Reverb**: Finalizar a implementación completa da envolvente ADSR e engadir un efecto de **Reverb** para darlle profundidade ao son.
+2. **Refinar a xestión de ADSR/Release** cando o stretch está activo para evitar posibles cortes abruptos en notas longas ao soltar a tecla.
+3. **Implementación de LFO/Moduladores** e a sección de filtros (VCF) planeados para o deseño de SampleGal.
 3. **Persistencia**: Gardar os proxectos (mostras, puntos de loop e parámetros ADSR) cargados localmente de forma permanente entre sesións.
 4. **Modo de reprodución de bucle avanzado**: Crear o conmutador de modo para decidir se tocar a mostra completa ata o bucle (ALL) ou tocar exclusivamente dentro dos puntos do bucle (LOOP).
 

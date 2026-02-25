@@ -30,3 +30,12 @@ val VuBordo            = Color(0xFF8B6020)   // Bordo do VU meter
 
 // Cor de erro/alerta
 val Alerta             = Color(0xFFFF4444)
+
+// ── Cores Steampunk (estilo GalVoder) ──────────────────────────────────────────
+val BronzeGold   = Color(0xFFCD7F32)
+val DarkBronze   = Color(0xFF8B5A2B)
+val CopperOrange = Color(0xFFB87333)
+val DarkWood     = Color(0xFF2C1810)
+val RustyRed     = Color(0xFF8B0000)
+val GlowAmber    = Color(0xFFFFBF00)
+val SteamGray    = Color(0xFF4A4A4A)

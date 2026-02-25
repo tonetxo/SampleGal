@@ -50,6 +50,8 @@ fun PantallaSampler(
     var soLoop         by remember { mutableStateOf(false) }
     var timestretch    by remember { mutableStateOf(false) }
     var estaGravandoSaida by remember { mutableStateOf(false) }
+    var estaDecodificando by remember { mutableStateOf(false) }
+    val hasFileLoaded = datosMostra != null
 
     // Actualizar VU meter e posición cada ~50ms mentres o motor está activo
     LaunchedEffect(motorActivo) {
@@ -70,6 +72,7 @@ fun PantallaSampler(
     ) { uri ->
         uri?.let { unUri ->
             coroutineScope.launch {
+                estaDecodificando = true
                 val datosPcm = withContext(Dispatchers.IO) {
                     com.samplegal.ficheiros.DecodificadorAudio.decodificar(contexto, unUri)
                 }
@@ -77,6 +80,7 @@ fun PantallaSampler(
                     MotorAudioNativo.cargarMostraPCM(datosPcm)
                     datosMostra = datosPcm
                 }
+                estaDecodificando = false
             }
         }
     }
@@ -119,6 +123,10 @@ fun PantallaSampler(
                     estaGravando = false
                     datosMostra = MotorAudioNativo.obterDatosMostra()
                 } else {
+                    if (!motorActivo) {
+                        MotorAudioNativo.inicializar()
+                        motorActivo = true
+                    }
                     MotorAudioNativo.iniciarGravacion()
                     estaGravando = true
                 }
@@ -133,6 +141,10 @@ fun PantallaSampler(
                         com.samplegal.utils.GravadorWav.gardarWav(contexto, datos)
                     }
                 } else {
+                    if (!motorActivo) {
+                        MotorAudioNativo.inicializar()
+                        motorActivo = true
+                    }
                     MotorAudioNativo.iniciarGravacionSalida()
                     estaGravandoSaida = true
                 }
@@ -142,7 +154,9 @@ fun PantallaSampler(
             },
             onReproducir      = {
                 if (motorActivo) MotorAudioNativo.reproducirNota(60)
-            }
+            },
+            estaDecodificando = estaDecodificando,
+            hasFileLoaded     = hasFileLoaded
         )
 
         // ── 3. Visor de onda ──────────────────────────────────────────────────

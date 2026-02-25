@@ -121,9 +121,18 @@ fun VisorOnda(
                                         val xs = pts.map { it.position.x }
                                         xs.max() - xs.min()
                                     }
-                                    if (prevSpan > 1f && span > 1f) {
+                                    if (prevSpan > 1f && span > 1f && pointCount == pressed.size) {
                                         val zoomDelta = span / prevSpan
-                                        zoom = (zoom * zoomDelta).coerceIn(1f, 20f)
+                                        val novoZoom = (zoom * zoomDelta).coerceIn(1f, 100f)
+                                        
+                                        if (novoZoom != zoom) {
+                                            // 1. Que punto da onda 'p' está baixo o centroid agora mesmo?
+                                            val pCentroid = (centroid.x - panX) / (zoom * w)
+                                            // 2. Aplicamos o novo zoom
+                                            zoom = novoZoom
+                                            // 3. Recalculamos panX para que 'pCentroid' siga baixo do mesmo centroid.x
+                                            panX = centroid.x - pCentroid * zoom * w
+                                        }
                                     }
                                     prevSpan = span
                                 } else {
@@ -133,7 +142,7 @@ fun VisorOnda(
                                 if (pointCount == pressed.size) {
                                     val dx = centroid.x - prevCentroid.x
                                     panX = (panX + dx).coerceIn(
-                                        -(size.width * (zoom - 1f)), 0f
+                                        -(w * (zoom - 1f)), 0f
                                     )
                                 }
 

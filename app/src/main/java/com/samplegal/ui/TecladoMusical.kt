@@ -83,7 +83,9 @@ fun TecladoMusical(
                     val primeiroBaixada = awaitFirstDown()
                     val notaPrimaria = notaDesdeX(
                         primeiroBaixada.position.x,
-                        tamanoTotal.width.toFloat()
+                        primeiroBaixada.position.y,
+                        tamanoTotal.width.toFloat(),
+                        tamanoTotal.height.toFloat()
                     )
                     teclasPremidas[primeiroBaixada.id.value] = notaPrimaria
                     onNotaActivada(notaPrimaria)
@@ -95,7 +97,9 @@ fun TecladoMusical(
                             if (cambio.pressed) {
                                 val nota = notaDesdeX(
                                     cambio.position.x,
-                                    tamanoTotal.width.toFloat()
+                                    cambio.position.y,
+                                    tamanoTotal.width.toFloat(),
+                                    tamanoTotal.height.toFloat()
                                 )
                                 val notaPrevia = teclasPremidas[id]
                                 if (notaPrevia != nota) {
@@ -155,8 +159,8 @@ fun TecladoMusical(
         TECLAS_PIANO.forEachIndexed { i, tecla ->
             if (!tecla.esNegra) return@forEachIndexed
             // Índice na secuencia branca anterior
-            val posiciонBrancaPrevia = TECLAS_PIANO.take(i).count { !it.esNegra }
-            val xCentro = anchuraBranca * posiciонBrancaPrevia
+            val posicionBrancaPrevia = TECLAS_PIANO.take(i).count { !it.esNegra }
+            val xCentro = anchuraBranca * posicionBrancaPrevia
             val anchuraNegra = anchuraBranca * 0.6f
             val altNegra = 0.62f
 
@@ -178,10 +182,33 @@ fun TecladoMusical(
     }
 }
 
-/** Calcula a nota MIDI correspondente á posición X no teclado */
-private fun notaDesdeX(x: Float, anchuraTotal: Float): Int {
+/** Calcula a nota MIDI correspondente á posición X, Y no teclado */
+private fun notaDesdeX(x: Float, y: Float, anchuraTotal: Float, altoTotal: Float): Int {
     val brancas = TECLAS_PIANO.filter { !it.esNegra }
-    val anchuraBranca = anchuraTotal / brancas.size
-    val indice = (x / anchuraBranca).toInt().coerceIn(0, brancas.size - 1)
+    val numBrancas = brancas.size
+    val anchuraBranca = anchuraTotal / numBrancas
+
+    // Altura das negras (debe coincidir co valor usado no debuxo: 0.62f)
+    val altNegra = 0.62f
+
+    if (y < altoTotal * altNegra) {
+        // Comprobar teclas negras
+        TECLAS_PIANO.forEachIndexed { i, tecla ->
+            if (tecla.esNegra) {
+                val posicionBrancaPrevia = TECLAS_PIANO.take(i).count { !it.esNegra }
+                val xCentro = anchuraBranca * posicionBrancaPrevia
+                val anchuraNegra = anchuraBranca * 0.6f
+                val xMin = xCentro - anchuraNegra / 2f
+                val xMax = xCentro + anchuraNegra / 2f
+
+                if (x in xMin..xMax) {
+                    return tecla.midi
+                }
+            }
+        }
+    }
+
+    // Se non é negra, devolvemos a branca correspondente
+    val indice = (x / anchuraBranca).toInt().coerceIn(0, numBrancas - 1)
     return brancas[indice].midi
 }

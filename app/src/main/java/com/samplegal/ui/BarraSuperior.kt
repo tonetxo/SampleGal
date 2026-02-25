@@ -8,23 +8,29 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.samplegal.R
 import com.samplegal.ui.tema.*
 import kotlin.math.*
@@ -47,8 +53,22 @@ fun BarraSuperior(
     estaGravandoSalida: Boolean = false,
     onAbrirFicheiro:   () -> Unit,
     onReproducir:      () -> Unit,
+    estaDecodificando: Boolean = false,
+    hasFileLoaded:     Boolean = false,
     modifier:          Modifier = Modifier
 ) {
+    // Animación de parpadeo para o botón REC
+    val infiniteTransition = rememberInfiniteTransition(label = "blink")
+    val recAlpha by infiniteTransition.animateFloat(
+        initialValue = 1f,
+        targetValue = 0.3f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(500),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "alpha"
+    )
+
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -57,7 +77,23 @@ fun BarraSuperior(
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         // ── Botón power ───────────────────────────────────────────────────────
-        BotонPower(activo = motorActivo, onClick = onToggleMotor)
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(44.dp)
+                .background(
+                    if (motorActivo) AcentoPrimario else FondoTarxeta,
+                    shape = RoundedCornerShape(8.dp)
+                )
+                .clip(RoundedCornerShape(8.dp))
+                .clickable(onClick = onToggleMotor)
+        ) {
+            Icon(
+                imageVector = Icons.Default.PowerSettingsNew,
+                contentDescription = "Power",
+                tint = if (motorActivo) Color.Black else TextoDesactivado
+            )
+        }
 
         Spacer(Modifier.width(8.dp))
 
@@ -65,45 +101,111 @@ fun BarraSuperior(
         VuMeter(
             nivel = nivelVU,
             modifier = Modifier
-                .size(width = 140.dp, height = 48.dp)
+                .weight(1f)
+                .height(48.dp)
+                .padding(horizontal = 4.dp)
         )
 
-        Spacer(Modifier.weight(1f))
+        Spacer(Modifier.width(8.dp))
 
         // ── Iconas de acción ──────────────────────────────────────────────────
         Row(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment     = Alignment.CenterVertically
         ) {
-            IconaAccion(
-                emoji   = "✂",
-                etiqueta = stringResource(R.string.cortar),
-                onClick  = onCortar
-            )
-            IconaAccion(
-                emoji    = "⏺",
-                etiqueta = stringResource(R.string.gravar),
-                activa   = estaGravando,
-                corActiva = Alerta,
-                onClick  = onToggleGravacion
-            )
-            IconaAccion(
-                emoji     = "📻",
-                etiqueta  = "Rec Out",
-                activa    = estaGravandoSalida,
-                corActiva = AcentoBrillante,
-                onClick   = onToggleGravacionSalida
-            )
-            IconaAccion(
-                emoji    = "📁",
-                etiqueta = stringResource(R.string.cargar_ficheiro),
-                onClick  = onAbrirFicheiro
-            )
-            IconaAccion(
-                emoji    = "▶",
-                etiqueta = stringResource(R.string.reproducir),
-                onClick  = onReproducir
-            )
+            // CORTAR
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(4.dp))
+                    .clickable(enabled = motorActivo && hasFileLoaded, onClick = onCortar)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.ContentCut,
+                    contentDescription = "Cortar",
+                    tint = if (motorActivo && hasFileLoaded) TextoPrimario else TextoDesactivado,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+
+            // REC (MIC)
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(36.dp)
+                    .graphicsLayer(alpha = if (estaGravando) recAlpha else 1f)
+                    .background(
+                        if (estaGravando) Alerta.copy(alpha = 0.3f) else Color.Transparent,
+                        shape = RoundedCornerShape(4.dp)
+                    )
+                    .clip(RoundedCornerShape(4.dp))
+                    .clickable(onClick = onToggleGravacion)
+            ) {
+                Icon(
+                    imageVector = if (estaGravando) Icons.Default.Stop else Icons.Default.Mic,
+                    contentDescription = "Gravar Mic",
+                    tint = if (estaGravando) Alerta else TextoSecundario 
+                )
+            }
+
+            // REC OUT (RENDER)
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(36.dp)
+                    .graphicsLayer(alpha = if (estaGravandoSalida) recAlpha else 1f)
+                    .background(
+                        if (estaGravandoSalida) AcentoBrillante.copy(alpha = 0.3f) else Color.Transparent,
+                        shape = RoundedCornerShape(4.dp)
+                    )
+                    .clip(RoundedCornerShape(4.dp))
+                    .clickable(onClick = onToggleGravacionSalida)
+            ) {
+                Icon(
+                    imageVector = if (estaGravandoSalida) Icons.Default.Stop else Icons.Default.RadioButtonChecked,
+                    contentDescription = "Rec Out",
+                    tint = if (estaGravandoSalida) AcentoBrillante else TextoSecundario 
+                )
+            }
+
+            // LOAD
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(4.dp))
+                    .clickable(onClick = onAbrirFicheiro)
+            ) {
+                if (estaDecodificando) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        strokeWidth = 2.dp,
+                        color = AcentoPrimario
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Default.FolderOpen,
+                        contentDescription = "Cargar",
+                        tint = if (hasFileLoaded) AcentoPrimario else TextoSecundario
+                    )
+                }
+            }
+
+            // PLAY
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(4.dp))
+                    .clickable(enabled = motorActivo, onClick = onReproducir)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.PlayArrow,
+                    contentDescription = "Reproducir",
+                    tint = if (motorActivo) AcentoPrimario else TextoDesactivado
+                )
+            }
         }
     }
 }
@@ -139,114 +241,82 @@ private fun BotонPower(activo: Boolean, onClick: () -> Unit) {
 
 @Composable
 private fun VuMeter(nivel: Float, modifier: Modifier = Modifier) {
-    // Suavizado do nivel para animación da agulla
     val nivelAnimado by animateFloatAsState(
         targetValue  = nivel,
         animationSpec = spring(dampingRatio = 0.6f, stiffness = 80f),
         label        = "vu_meter"
     )
 
-    Box(
+    Canvas(
         modifier = modifier
-            .border(1.5.dp, AcentoSecundario, RoundedCornerShape(4.dp))
-            .background(FondoPanel.copy(alpha = 0.5f), RoundedCornerShape(4.dp))
+            .clip(RoundedCornerShape(6.dp))
+            .background(DarkWood)
+            .border(1.5.dp, BronzeGold, RoundedCornerShape(6.dp))
     ) {
-        Canvas(modifier = Modifier.fillMaxSize().padding(4.dp)) {
-            val w = size.width
-            val h = size.height
-            val cx = w / 2f
-            val cy = h * 0.95f
-            val radio = min(w * 0.48f, h * 0.85f)
-
-            // Arco de fondo do VU
-            drawArc(
-                color      = VuFondo,
-                startAngle = 180f,
-                sweepAngle = 180f,
-                useCenter  = false,
-                topLeft    = Offset(cx - radio, cy - radio),
-                size       = androidx.compose.ui.geometry.Size(radio * 2, radio * 2),
-                style      = Stroke(width = radio * 0.35f)
-            )
-
-            // Arco do nivel actual
-            drawArc(
-                color      = AcentoPrimario.copy(alpha = 0.7f),
-                startAngle = 180f,
-                sweepAngle = 180f * nivelAnimado,
-                useCenter  = false,
-                topLeft    = Offset(cx - radio, cy - radio),
-                size       = androidx.compose.ui.geometry.Size(radio * 2, radio * 2),
-                style      = Stroke(width = radio * 0.28f)
-            )
-
-            // Bordo do arco
-            drawArc(
-                color      = VuBordo,
-                startAngle = 180f,
-                sweepAngle = 180f,
-                useCenter  = false,
-                topLeft    = Offset(cx - radio, cy - radio),
-                size       = androidx.compose.ui.geometry.Size(radio * 2, radio * 2),
-                style      = Stroke(width = 1.5f)
-            )
-
-            // Liña base horizontal
+        val centerX = size.width / 2
+        val centerY = size.height * 0.9f
+        val radius = size.height * 0.85f
+        
+        // Arco do medidor
+        drawArc(
+            color = BronzeGold.copy(alpha = 0.6f),
+            startAngle = 180f,
+            sweepAngle = 180f,
+            useCenter = false,
+            topLeft = Offset(centerX - radius, centerY - radius),
+            size = Size(radius * 2, radius * 2),
+            style = Stroke(width = 3f)
+        )
+        
+        // Marcas do medidor
+        for (i in 0..10) {
+            val angle = Math.toRadians((180 + i * 18).toDouble())
+            val startR = radius * 0.85f
+            val endR = radius * 0.95f
+            
             drawLine(
-                color       = AcentoSecundario.copy(alpha = 0.5f),
-                start       = Offset(cx - radio * 1.1f, cy),
-                end         = Offset(cx + radio * 1.1f, cy),
-                strokeWidth = 1f
+                color = if (i > 7) RustyRed else BronzeGold,
+                start = Offset(
+                    centerX + (startR * cos(angle)).toFloat(),
+                    centerY + (startR * sin(angle)).toFloat()
+                ),
+                end = Offset(
+                    centerX + (endR * cos(angle)).toFloat(),
+                    centerY + (endR * sin(angle)).toFloat()
+                ),
+                strokeWidth = 2f
             )
-
-            // Agulla analóxica
-            val angulo = Math.toRadians((180.0 + 180.0 * nivelAnimado))
-            val lonxAgulla = radio * 0.9f
-            val puntaX = cx + cos(angulo).toFloat() * lonxAgulla
-            val puntaY = cy + sin(angulo).toFloat() * lonxAgulla
-
-            drawLine(
-                color  = AcentoBrillante,
-                start  = Offset(cx, cy),
-                end    = Offset(puntaX, puntaY),
-                strokeWidth = 2f,
-                cap    = StrokeCap.Round
-            )
-
-            // Punto central da agulla
-            drawCircle(color = AcentoPrimario, radius = 3f, center = Offset(cx, cy))
         }
-    }
-}
-
-// ── Icona de acción ───────────────────────────────────────────────────────────
-
-@Composable
-private fun IconaAccion(
-    emoji:    String,
-    etiqueta: String,
-    activa:   Boolean = false,
-    corActiva: Color  = AcentoPrimario,
-    onClick:  () -> Unit
-) {
-    val cor = if (activa) corActiva else TextoSecundario
-
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .size(36.dp)
-            .clip(RoundedCornerShape(4.dp))
-            .clickable(onClick = onClick)
-    ) {
-        Text(
-            text  = emoji,
-            color = cor,
-            style = TipografiaApp.bodyMedium.copy(
-                fontSize = androidx.compose.ui.unit.TextUnit(
-                    20f, androidx.compose.ui.unit.TextUnitType.Sp
-                )
+        
+        // Agulla (escala pseudo-logarítmica para maior sensibilidade visual)
+        val rawLevel = nivelAnimado.coerceIn(0f, 1f)
+        val actualLevel = sqrt(rawLevel)
+        val needleAngle = Math.toRadians((180 + actualLevel * 180).toDouble())
+        val needleLength = radius * 0.95f
+        
+        drawLine(
+            color = GlowAmber,
+            start = Offset(centerX, centerY),
+            end = Offset(
+                centerX + (needleLength * cos(needleAngle)).toFloat(),
+                centerY + (needleLength * sin(needleAngle)).toFloat()
             ),
-            textAlign = TextAlign.Center
+            strokeWidth = 3f,
+            cap = StrokeCap.Round
+        )
+        
+        // Centro da agulla
+        drawCircle(
+            color = DarkBronze,
+            radius = 8f,
+            center = Offset(centerX, centerY)
+        )
+        drawCircle(
+            color = BronzeGold,
+            radius = 3f,
+            center = Offset(centerX, centerY)
         )
     }
 }
+
+

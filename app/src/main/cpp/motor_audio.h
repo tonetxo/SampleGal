@@ -84,7 +84,14 @@ public:
 
   // ── Métricas (para o VU meter) ────────────────────────────────────────────
 
-  float nivelVU() const { return mNivelVU.load(); }
+  float nivelVU() const {
+    float vu = mNivelVU.load();
+    if (mGravacion.estado() == EstadoGravacion::GRAVANDO) {
+      float micVu = mGravacion.nivelVU();
+      return (micVu > vu) ? micVu : vu;
+    }
+    return vu;
+  }
 
   /** Retorna a posición de reprodución da última voz activa (0.0 - 1.0) */
   float obterPosicionReproducion() const;

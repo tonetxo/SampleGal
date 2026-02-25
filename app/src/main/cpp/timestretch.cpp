@@ -64,17 +64,23 @@ void TimeStretch::reiniciar() {
   // Sen isto, as primeiras mostras de saída saen atenuadas / corrompidas,
   // causando un efecto de "disco antigo" ou pérdida de frecuencias altas.
 
+  // Pre-alocar buffer de "lixo" para o fío de audio (só crece, nunca encolle)
+  if (mScratchBuffer.size() < 4096) {
+    mScratchBuffer.assign(4096, 0.0f);
+  }
+
   size_t padding = mStretcher->getPreferredStartPad();
   if (padding > 0) {
-    std::vector<float> silencio(padding, 0.0f);
-    const float *punteiros[1] = {silencio.data()};
+    // Reusar o scratch buffer para non facer malloc no fío de audio
+    if (mScratchBuffer.size() < padding) {
+      mScratchBuffer.resize(padding, 0.0f);
+    }
+    std::fill(mScratchBuffer.begin(), mScratchBuffer.begin() + padding, 0.0f);
+    const float *punteiros[1] = {mScratchBuffer.data()};
     mStretcher->process(punteiros, padding, false);
   }
 
   mMostrasDescartar = static_cast<int32_t>(mStretcher->getStartDelay());
-
-  // Pre-alocar buffer de "lixo" para o fío de audio
-  mScratchBuffer.assign(4096, 0.0f);
 }
 
 int32_t TimeStretch::obterMostrasRequeridas() const {

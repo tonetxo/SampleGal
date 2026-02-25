@@ -58,6 +58,24 @@ void VozSampler::activar(int nota, float velocidade, const float *datosMostra,
   }
 }
 
+void VozSampler::roubar(int nota, float velocidade, const float *datosMostra,
+                        size_t lonxitudeMostra, int32_t frecuenciaMostra) {
+  // Gardar os datos da nova nota
+  mNotaPendente = nota;
+  mVelocidadePendente = velocidade;
+  mDatosMostraPendente = datosMostra;
+  mLonxitudeMostraPendente = lonxitudeMostra;
+  mFrecuenciaMostraPendente = frecuenciaMostra;
+
+  // Se xa estaba libre ou non tiña envelope, activar directamente
+  if (mEstado == EstadoVoz::LIBRE || mEnvelope <= 0.0f) {
+    activar(nota, velocidade, datosMostra, lonxitudeMostra, frecuenciaMostra);
+  } else {
+    // Iniciar o fade-out rápido
+    mEstado = EstadoVoz::ROUBANDO;
+  }
+}
+
 void VozSampler::liberarNota() {
   if (mEstado == EstadoVoz::ATACANDO || mEstado == EstadoVoz::MANTEMENTO) {
     mEstado = EstadoVoz::LIBERANDO;
@@ -136,11 +154,12 @@ float VozSampler::lerMostraBuffer() {
 
       float mostraInicio = lerInterpolada(posInicio);
 
-      // Crossfade lineal (equal-gain) ideal para sinais altamente
-      // correlacionadas coma os bucles (evita un pico de volume +3dB no centro
-      // do fade que causaba distorsión AM nos agudos)
-      float gainOut = 1.0f - alpha;
-      float gainIn = alpha;
+      // Crossfade equal-power (corrixe clics de perda de enerxía nos agudos)
+      // alpha vai de 0.0 (inicio fade) a 1.0 (fin fade)
+      // gainOut (mostra vella) fai un fade out (coseno de 0 a 90)
+      // gainIn (mostra nova) fai un fade in (seno de 0 a 90)
+      float gainOut = std::cos(alpha * M_PI * 0.5f);
+      float gainIn = std::sin(alpha * M_PI * 0.5f);
       mostra = mostra * gainOut + mostraInicio * gainIn;
     }
   }
@@ -204,6 +223,17 @@ void VozSampler::render(float *bufferSaida, int32_t numFotogramas) {
             if (mEnvelope <= 0.0f) {
               mEnvelope = 0.0f;
               mEstado = EstadoVoz::LIBRE;
+            }
+            break;
+          case EstadoVoz::ROUBANDO:
+            mEnvelope -= kRouboFadeOut;
+            if (mEnvelope <= 0.0f) {
+              mEnvelope = 0.0f;
+              // Fade-out rematado, activar a nova nota
+              activar(mNotaPendente, mVelocidadePendente, mDatosMostraPendente,
+                      mLonxitudeMostraPendente, mFrecuenciaMostraPendente);
+              // Como a nota acaba de activarse, no seguinte ciclo xa estará
+              // ATACANDO
             }
             break;
           default:
@@ -296,7 +326,16 @@ void VozSampler::render(float *bufferSaida, int32_t numFotogramas) {
       if (mEnvelope <= 0.0f) {
         mEnvelope = 0.0f;
         mEstado = EstadoVoz::LIBRE;
-        return;
+        return; // Rematou
+      }
+      break;
+    case EstadoVoz::ROUBANDO:
+      mEnvelope -= kRouboFadeOut;
+      if (mEnvelope <= 0.0f) {
+        mEnvelope = 0.0f;
+        // Fade-out rematado, activar a nova nota
+        activar(mNotaPendente, mVelocidadePendente, mDatosMostraPendente,
+                mLonxitudeMostraPendente, mFrecuenciaMostraPendente);
       }
       break;
     default:

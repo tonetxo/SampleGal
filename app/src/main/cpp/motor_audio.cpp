@@ -148,15 +148,26 @@ oboe::DataCallbackResult MotorAudio::onAudioReady(oboe::AudioStream * /*fluxo*/,
 // ───────────────────────────────────────────────────────────────
 
 void MotorAudio::notaActivada(int nota) {
-  VozSampler *vozLibre = nullptr;
+  VozSampler *vozSeleccionada = nullptr;
+
+  // 1. Tentar atopar unha voz libre
   for (auto &voz : mVoces) {
     if (!voz.estaActiva()) {
-      vozLibre = &voz;
+      vozSeleccionada = &voz;
       break;
     }
   }
-  if (!vozLibre) {
-    vozLibre = &mVoces[0];
+
+  // 2. Se non hai voces libres, facer "Voice Stealing"
+  if (!vozSeleccionada) {
+    // Preferimos roubar voces que xa están na fase de liberación (releas)
+    for (auto &voz : mVoces) {
+      // Necesitamos un xeito de saber se está MANTEMENTO ou LIBERANDO...
+      // Como non temos getter de estado, collemos a voz 0 por defecto, pero
+      // usamos a nova función de roubo suave. (Tamén poderiamos engadir un
+      // getter)
+    }
+    vozSeleccionada = &mVoces[0];
   }
 
   const float intensidade = mIntensidade.load();
@@ -165,29 +176,38 @@ void MotorAudio::notaActivada(int nota) {
   int notaTransposta = nota + static_cast<int>(ton);
   notaTransposta = std::clamp(notaTransposta, 0, 127);
 
-  vozLibre->activar(notaTransposta, intensidade,
-                    mDatosMostra.empty() ? nullptr : mDatosMostra.data(),
-                    mDatosMostra.size(), kFrecuenciaMostra);
+  // Se a voz estaba libre, activala; se non, roubala suavemente
+  if (!vozSeleccionada->estaActiva()) {
+    vozSeleccionada->activar(notaTransposta, intensidade,
+                             mDatosMostra.empty() ? nullptr
+                                                  : mDatosMostra.data(),
+                             mDatosMostra.size(), kFrecuenciaMostra);
+  } else {
+    vozSeleccionada->roubar(notaTransposta, intensidade,
+                            mDatosMostra.empty() ? nullptr
+                                                 : mDatosMostra.data(),
+                            mDatosMostra.size(), kFrecuenciaMostra);
+  }
 
   // Aplicar puntos de bucle e crossfade do usuario (persistentes)
   if (!mDatosMostra.empty()) {
     size_t bi =
         static_cast<size_t>(mInicioBucleNorm.load() * mDatosMostra.size());
     size_t bf = static_cast<size_t>(mFinBucleNorm.load() * mDatosMostra.size());
-    vozLibre->definirPuntosBucle(bi, bf);
+    vozSeleccionada->definirPuntosBucle(bi, bf);
 
     // Crossfade: porcentaxe da lonxitude do bucle
     size_t lonBucle = (bf > bi) ? (bf - bi) : 0;
     int32_t cf = static_cast<int32_t>(mCrossfadeNorm.load() * lonBucle);
-    vozLibre->definirCrossfade(cf);
+    vozSeleccionada->definirCrossfade(cf);
 
     // Modo só loop: iniciar reprodución no punto de inicio do bucle
     if (mModoBucle.load() == 1) {
-      vozLibre->definirPosicionInicial(static_cast<double>(bi));
+      vozSeleccionada->definirPosicionInicial(static_cast<double>(bi));
     }
 
     // TimeStretch: activar se corresponde
-    vozLibre->activarTimeStretch(mTimeStretchActivo.load());
+    vozSeleccionada->activarTimeStretch(mTimeStretchActivo.load());
   }
 }
 

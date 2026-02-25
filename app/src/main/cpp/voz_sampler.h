@@ -6,7 +6,7 @@
 namespace samplegal {
 
 /// Estado dunha voz individual
-enum class EstadoVoz { LIBRE, ATACANDO, MANTEMENTO, LIBERANDO };
+enum class EstadoVoz { LIBRE, ATACANDO, MANTEMENTO, LIBERANDO, ROUBANDO };
 
 /**
  * VozSampler: reproduce un buffer PCM float32 cargado externamente.
@@ -20,6 +20,10 @@ public:
   /// Activa a voz para a nota MIDI dada co volume indicado
   void activar(int nota, float velocidade, const float *datosMostra,
                size_t lonxitudeMostra, int32_t frecuenciaMostra);
+
+  /// Roubar esta voz suavemente: fade-out rápido e reactivar coa nota pendente
+  void roubar(int nota, float velocidade, const float *datosMostra,
+              size_t lonxitudeMostra, int32_t frecuenciaMostra);
 
   /// Inicia a fase de liberación (ADSR)
   void liberarNota();
@@ -86,8 +90,16 @@ private:
 
   // ADSR simplificado
   float mEnvelope{0.0f};
-  static constexpr float kAtaque = 0.001f; // por fotograma
+  static constexpr float kAtaque = 0.002f; // ~500 mostras @48kHz ≈ 10ms
   static constexpr float kRelease = 0.005f;
+  static constexpr float kRouboFadeOut = 0.01f; // ~100 mostras @48kHz ≈ 2ms
+
+  // Datos pendentes para voice-stealing suave
+  int mNotaPendente{-1};
+  float mVelocidadePendente{0.0f};
+  const float *mDatosMostraPendente{nullptr};
+  size_t mLonxitudeMostraPendente{0};
+  int32_t mFrecuenciaMostraPendente{48000};
 
   // TimeStretch WSOLA para pitch shift con preservación de duración
   TimeStretch mTimeStretch;

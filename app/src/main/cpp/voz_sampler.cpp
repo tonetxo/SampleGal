@@ -113,7 +113,8 @@ void VozSampler::roubar(int nota, float velocidade, const float *datosMostra,
 }
 
 void VozSampler::liberarNota() {
-  if (mEstado == EstadoVoz::ATACANDO || mEstado == EstadoVoz::MANTEMENTO) {
+  if (mEstado == EstadoVoz::ATACANDO || mEstado == EstadoVoz::DECAENDO ||
+      mEstado == EstadoVoz::MANTEMENTO) {
     mEstado = EstadoVoz::LIBERANDO;
   }
 }

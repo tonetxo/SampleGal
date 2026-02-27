@@ -43,18 +43,64 @@ fun PantallaSampler(
     var estaGravando   by remember { mutableStateOf(false) }
     var nivelVU        by remember { mutableStateOf(0f) }
     var datosMostra    by remember { mutableStateOf<FloatArray?>(null) }
-    var inicioBucle    by remember { mutableStateOf(0.1f) }
-    var finBucle       by remember { mutableStateOf(0.9f) }
+    var inicioBucle    by remember { mutableStateOf(com.samplegal.utils.PersistenciaEstado.recuperarInicioBucle(contexto)) }
+    var finBucle       by remember { mutableStateOf(com.samplegal.utils.PersistenciaEstado.recuperarFinBucle(contexto)) }
     var posicionActual by remember { mutableStateOf(-1.0f) }
-    var crossfade      by remember { mutableStateOf(0f) }
-    var soLoop         by remember { mutableStateOf(false) }
-    var timestretch    by remember { mutableStateOf(false) }
+    var crossfade      by remember { mutableStateOf(com.samplegal.utils.PersistenciaEstado.recuperarCrossfade(contexto)) }
+    var soLoop         by remember { mutableStateOf(com.samplegal.utils.PersistenciaEstado.recuperarModoBucle(contexto) == 1) }
+    var timestretch    by remember { mutableStateOf(com.samplegal.utils.PersistenciaEstado.recuperarTimestretch(contexto)) }
     var estaGravandoSaida by remember { mutableStateOf(false) }
     var estaDecodificando by remember { mutableStateOf(false) }
+    var adsrAtaque    by remember { mutableStateOf(com.samplegal.utils.PersistenciaEstado.recuperarAtaque(contexto)) }
+    var adsrDecay     by remember { mutableStateOf(com.samplegal.utils.PersistenciaEstado.recuperarDecay(contexto)) }
+    var adsrSustain   by remember { mutableStateOf(com.samplegal.utils.PersistenciaEstado.recuperarSustain(contexto)) }
+    var adsrRelease   by remember { mutableStateOf(com.samplegal.utils.PersistenciaEstado.recuperarRelease(contexto)) }
     val hasFileLoaded = datosMostra != null
+
+    // ── Recuperación de estado ao iniciar/volver (Fix desaparición onda) ──
+    LaunchedEffect(Unit) {
+        val inicializadoActual = MotorAudioNativo.estaInicializado()
+        if (inicializadoActual) {
+            motorActivo = true
+            val mostraExistente = MotorAudioNativo.obterDatosMostra()
+            if (mostraExistente != null && mostraExistente.isNotEmpty()) {
+                datosMostra = mostraExistente
+            } else {
+                val mostraGarda = com.samplegal.utils.PersistenciaEstado.recuperarPCM(contexto)
+                if (mostraGarda != null) {
+                    MotorAudioNativo.cargarMostraPCM(mostraGarda)
+                    datosMostra = mostraGarda
+                }
+            }
+        } else {
+            val mostraGarda = com.samplegal.utils.PersistenciaEstado.recuperarPCM(contexto)
+            if (mostraGarda != null) {
+                MotorAudioNativo.inicializar()
+                motorActivo = true
+                MotorAudioNativo.cargarMostraPCM(mostraGarda)
+                datosMostra = mostraGarda
+            }
+        }
+    }
+
+    // ── Gardar parámetros ao cambiar ──
+    LaunchedEffect(adsrAtaque, adsrDecay, adsrSustain, adsrRelease, inicioBucle, finBucle, crossfade, soLoop, timestretch) {
+        com.samplegal.utils.PersistenciaEstado.gardarParametros(
+            contexto, adsrAtaque, adsrDecay, adsrSustain, adsrRelease,
+            inicioBucle, finBucle, crossfade, if (soLoop) 1 else 0, timestretch
+        )
+    }
 
     // Actualizar VU meter e posición cada ~50ms mentres o motor está activo
     LaunchedEffect(motorActivo) {
+        if (motorActivo) {
+            MotorAudioNativo.definirPuntosBucle(inicioBucle, finBucle)
+            MotorAudioNativo.definirCrossfade(crossfade)
+            MotorAudioNativo.definirModoBucle(if (soLoop) 1 else 0)
+            MotorAudioNativo.activarTimeStretch(timestretch)
+            MotorAudioNativo.definirADSR(adsrAtaque, adsrDecay, adsrSustain, adsrRelease)
+        }
+        
         while (motorActivo) {
             nivelVU        = MotorAudioNativo.nivelVU()
             posicionActual = MotorAudioNativo.obterPosicionReproducion()
@@ -65,6 +111,8 @@ fun PantallaSampler(
         posicionActual = -1.0f
         estaGravandoSaida = false
     }
+
+
 
     // Lanzador para abrir ficheiros de audio e decodificalos a PCM
     val abrirFicheiro = androidx.activity.compose.rememberLauncherForActivityResult(
@@ -79,6 +127,7 @@ fun PantallaSampler(
                 if (datosPcm != null) {
                     MotorAudioNativo.cargarMostraPCM(datosPcm)
                     datosMostra = datosPcm
+                    com.samplegal.utils.PersistenciaEstado.gardarPCM(contexto, datosPcm)
                 }
                 estaDecodificando = false
             }
@@ -118,17 +167,27 @@ fun PantallaSampler(
             },
             onCortar          = { },
             onToggleGravacion = {
-                if (estaGravando) {
-                    MotorAudioNativo.deterGravacion()
-                    estaGravando = false
-                    datosMostra = MotorAudioNativo.obterDatosMostra()
-                } else {
-                    if (!motorActivo) {
-                        MotorAudioNativo.inicializar()
-                        motorActivo = true
+                coroutineScope.launch {
+                    if (estaGravando) {
+                        MotorAudioNativo.deterGravacion()
+                        estaGravando = false
+                        // IMPORTANTE: delay para dar tempo ao fío de audio de C++ a procesar e poñer mMostraPendente en mDatosMostra
+                        delay(200L) 
+                        val novaMostra = MotorAudioNativo.obterDatosMostra()
+                        if (novaMostra != null && novaMostra.isNotEmpty()) {
+                            datosMostra = novaMostra
+                            com.samplegal.utils.PersistenciaEstado.gardarPCM(contexto, novaMostra)
+                        }
+                    } else {
+                        // Se o motor non está listo REALMENTE, inicializalo
+                        if (!MotorAudioNativo.estaInicializado()) {
+                            MotorAudioNativo.inicializar()
+                            motorActivo = true
+                            delay(400L) // Máis marxe para drivers lentos
+                        }
+                        MotorAudioNativo.iniciarGravacion()
+                        estaGravando = true
                     }
-                    MotorAudioNativo.iniciarGravacion()
-                    estaGravando = true
                 }
             },
             estaGravandoSalida = estaGravandoSaida,
@@ -176,6 +235,24 @@ fun PantallaSampler(
             modifier       = Modifier
                 .fillMaxWidth()
                 .weight(1f)
+                .padding(horizontal = 12.dp, vertical = 4.dp)
+        )
+
+        // ── 3b. Editor ADSR gráfico ──────────────────────────────────────────
+        EditorADSR(
+            ataque  = adsrAtaque,
+            decay   = adsrDecay,
+            sustain = adsrSustain,
+            release = adsrRelease,
+            onCambio = { a, d, s, r ->
+                adsrAtaque  = a
+                adsrDecay   = d
+                adsrSustain = s
+                adsrRelease = r
+                MotorAudioNativo.definirADSR(a, d, s, r)
+            },
+            modifier = Modifier
+                .fillMaxWidth()
                 .padding(horizontal = 12.dp, vertical = 4.dp)
         )
 

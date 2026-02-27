@@ -4,6 +4,13 @@
 
 namespace samplegal {
 
+/// Constante Pi portátil (evita M_PI non estándar)
+static constexpr float kPi = 3.14159265358979323846f;
+
+/// Crossfade mínimo automático nos puntos de bucle (evita clics por
+/// descontinuidade)
+static constexpr int32_t kCrossfadeMinimo = 64;
+
 VozSampler::VozSampler() = default;
 
 void VozSampler::activar(int nota, float velocidade, const float *datosMostra,
@@ -26,14 +33,35 @@ void VozSampler::activar(int nota, float velocidade, const float *datosMostra,
 
   // Activar bucle por defecto se hai mostra
   if (lonxitudeMostra > 0) {
-    mInicioBucle = static_cast<size_t>(lonxitudeMostra * 0.1);
-    mFinBucle = static_cast<size_t>(lonxitudeMostra * 0.9);
-    mBucleActivo = true;
+    mInicioBucle.store(static_cast<size_t>(lonxitudeMostra * 0.1),
+                       std::memory_order_relaxed);
+    mFinBucle.store(static_cast<size_t>(lonxitudeMostra * 0.9),
+                    std::memory_order_relaxed);
+    mBucleActivo.store(true, std::memory_order_relaxed);
   } else {
-    mBucleActivo = false;
+    mBucleActivo.store(false, std::memory_order_relaxed);
   }
 
   mEstado = EstadoVoz::ATACANDO;
+
+  // Calcular rates ADSR a partir dos tempos (en segundos) e a frecuencia de
+  // mostra
+  float sr = static_cast<float>(mFrecuenciaMostra);
+  float atkTime = kAtaqueDefecto;
+  float decTime = kDecayDefecto;
+  float relTime = kReleaseDefecto;
+  float stlTime = kRouboDefecto;
+
+  // Se se configuraron valores personalizados vía definirADSR, úsanse eses
+  if (mRateAtaque > 0.0f) {
+    // Xa están calculados, só recalculamos se cambiou a frecuencia
+  } else {
+    mRateAtaque = 1.0f / (atkTime * sr);
+    mRateDecay = 1.0f / (decTime * sr);
+    mNivelSustain = kSustainDefecto;
+    mRateRelease = 1.0f / (relTime * sr);
+    mRateRoubo = 1.0f / (stlTime * sr);
+  }
 
   // Configurar timestretch se está activo
   if (mTimeStretchActivo) {
@@ -43,6 +71,14 @@ void VozSampler::activar(int nota, float velocidade, const float *datosMostra,
     // envoltorio)
     mTimeStretch.definirRate(static_cast<float>(mIncremento));
     mTimeStretch.activar(true);
+
+    // Pre-alocar buffers con capacidade xenerosa para evitar mallocs no fío de
+    // audio 16384 mostras é máis que suficiente para calquera bloque de
+    // RubberBand
+    if (mTsBufferEntrada.capacity() < 16384)
+      mTsBufferEntrada.reserve(16384);
+    if (mTsBufferSaida.capacity() < 16384)
+      mTsBufferSaida.reserve(16384);
     mTsBufferEntrada.clear();
     mTsBufferSaida.clear();
     mTsIndiceSaida = 0;
@@ -85,15 +121,20 @@ void VozSampler::liberarNota() {
 bool VozSampler::estaActiva() const { return mEstado != EstadoVoz::LIBRE; }
 
 void VozSampler::definirPuntosBucle(size_t inicio, size_t fin) {
-  mInicioBucle = inicio;
-  mFinBucle = std::min(fin, mLonxitudeMostra > 0 ? mLonxitudeMostra - 1 : 0);
-  mBucleActivo = (inicio < mFinBucle);
+  mInicioBucle.store(inicio, std::memory_order_relaxed);
+  mFinBucle.store(
+      std::min(fin, mLonxitudeMostra > 0 ? mLonxitudeMostra - 1 : (size_t)0),
+      std::memory_order_relaxed);
+  mBucleActivo.store(inicio < mFinBucle.load(std::memory_order_relaxed),
+                     std::memory_order_relaxed);
 }
 
-void VozSampler::desactivarBucle() { mBucleActivo = false; }
+void VozSampler::desactivarBucle() {
+  mBucleActivo.store(false, std::memory_order_relaxed);
+}
 
 void VozSampler::definirCrossfade(int32_t mostras) {
-  mLonxitudeCrossfade = std::max(0, mostras);
+  mLonxitudeCrossfade.store(std::max(0, mostras), std::memory_order_relaxed);
 }
 
 void VozSampler::definirPosicionInicial(double posicion) {
@@ -102,6 +143,16 @@ void VozSampler::definirPosicionInicial(double posicion) {
 
 void VozSampler::activarTimeStretch(bool activo) {
   mTimeStretchActivo = activo;
+}
+
+void VozSampler::definirADSR(float ataque, float decay, float sustain,
+                             float release) {
+  float sr = static_cast<float>(mFrecuenciaMostra);
+  mRateAtaque = (ataque > 0.0f) ? 1.0f / (ataque * sr) : 1.0f;
+  mRateDecay = (decay > 0.0f) ? 1.0f / (decay * sr) : 1.0f;
+  mNivelSustain = std::clamp(sustain, 0.0f, 1.0f);
+  mRateRelease = (release > 0.0f) ? 1.0f / (release * sr) : 1.0f;
+  mRateRoubo = 1.0f / (kRouboDefecto * sr); // sempre rápido
 }
 
 // ── Lectura do buffer de mostra con resampling lineal e crossfade ────────────
@@ -127,22 +178,32 @@ float VozSampler::lerMostraBuffer() {
 
   float mostra = lerInterpolada(mPosicion);
 
+  // ── Cargar parámetros de bucle unha vez (snapshot consistente dos atómicos)
+  // ──
+  const size_t inicioBucle = mInicioBucle.load(std::memory_order_relaxed);
+  const size_t finBucle = mFinBucle.load(std::memory_order_relaxed);
+  const bool bucleActivo = mBucleActivo.load(std::memory_order_relaxed);
+  const int32_t cfUsuario = mLonxitudeCrossfade.load(std::memory_order_relaxed);
+
   // ── Crossfade: mesturar coas mostras previas ao inicio do bucle cando nos
   // achegamos ao fin ── Limitamos o crossfade para non ler antes de 0 nin ser
   // máis longo que o propio bucle
-  size_t lonxitudeBucle =
-      mFinBucle > mInicioBucle ? mFinBucle - mInicioBucle : 0;
+  size_t lonxitudeBucle = finBucle > inicioBucle ? finBucle - inicioBucle : 0;
   int32_t maxCrossfade =
-      static_cast<int32_t>(std::min(mInicioBucle, lonxitudeBucle));
-  int32_t crossfade = std::min(mLonxitudeCrossfade, maxCrossfade);
+      static_cast<int32_t>(std::min(inicioBucle, lonxitudeBucle));
+  // Se o usuario non definiu crossfade, aplicar un mínimo automático
+  // para evitar clics por descontinuidade no punto de bucle
+  int32_t crossfadeEfectivo =
+      cfUsuario > 0 ? cfUsuario : (bucleActivo ? kCrossfadeMinimo : 0);
+  int32_t crossfade = std::min(crossfadeEfectivo, maxCrossfade);
 
-  if (mBucleActivo && crossfade > 0) {
-    double finBucle = static_cast<double>(mFinBucle);
-    double inicioBucle = static_cast<double>(mInicioBucle);
+  if (bucleActivo && crossfade > 0) {
+    double dFinBucle = static_cast<double>(finBucle);
+    double dInicioBucle = static_cast<double>(inicioBucle);
     double crossfadeLen = static_cast<double>(crossfade);
-    double inicioFade = finBucle - crossfadeLen;
+    double inicioFade = dFinBucle - crossfadeLen;
 
-    if (mPosicion >= inicioFade && mPosicion < finBucle) {
+    if (mPosicion >= inicioFade && mPosicion < dFinBucle) {
       // Progreso do fade de 0.0 (inicio do fade) a 1.0 (fin do bucle)
       double progreso = (mPosicion - inicioFade) / crossfadeLen;
       float alpha = static_cast<float>(progreso);
@@ -150,16 +211,13 @@ float VozSampler::lerMostraBuffer() {
       // A mostra de entrada debe rematar EXACTAMENTE en inicioBucle cando acabe
       // o fade. Polo tanto, empeza en inicioBucle - crossfadeLen.
       double offsetFade = mPosicion - inicioFade;
-      double posInicio = inicioBucle - crossfadeLen + offsetFade;
+      double posInicio = dInicioBucle - crossfadeLen + offsetFade;
 
       float mostraInicio = lerInterpolada(posInicio);
 
       // Crossfade equal-power (corrixe clics de perda de enerxía nos agudos)
-      // alpha vai de 0.0 (inicio fade) a 1.0 (fin fade)
-      // gainOut (mostra vella) fai un fade out (coseno de 0 a 90)
-      // gainIn (mostra nova) fai un fade in (seno de 0 a 90)
-      float gainOut = std::cos(alpha * M_PI * 0.5f);
-      float gainIn = std::sin(alpha * M_PI * 0.5f);
+      float gainOut = std::cos(alpha * kPi * 0.5f);
+      float gainIn = std::sin(alpha * kPi * 0.5f);
       mostra = mostra * gainOut + mostraInicio * gainIn;
     }
   }
@@ -168,9 +226,9 @@ float VozSampler::lerMostraBuffer() {
   mPosicion += mIncremento;
 
   // Xestión do bucle
-  if (mBucleActivo && mPosicion >= static_cast<double>(mFinBucle)) {
-    double sobrante = mPosicion - static_cast<double>(mFinBucle);
-    mPosicion = static_cast<double>(mInicioBucle) + sobrante;
+  if (bucleActivo && mPosicion >= static_cast<double>(finBucle)) {
+    double sobrante = mPosicion - static_cast<double>(finBucle);
+    mPosicion = static_cast<double>(inicioBucle) + sobrante;
   } else if (mPosicion >= static_cast<double>(mLonxitudeMostra)) {
     // Fin da mostra sen bucle → inicia liberación
     liberarNota();
@@ -210,30 +268,35 @@ void VozSampler::render(float *bufferSaida, int32_t numFotogramas) {
           // Aplicar ADSR envelope DESPOIS de RubberBand (non antes!)
           switch (mEstado) {
           case EstadoVoz::ATACANDO:
-            mEnvelope += kAtaque;
+            mEnvelope += mRateAtaque;
             if (mEnvelope >= 1.0f) {
               mEnvelope = 1.0f;
+              mEstado = EstadoVoz::DECAENDO;
+            }
+            break;
+          case EstadoVoz::DECAENDO:
+            mEnvelope -= mRateDecay;
+            if (mEnvelope <= mNivelSustain) {
+              mEnvelope = mNivelSustain;
               mEstado = EstadoVoz::MANTEMENTO;
             }
             break;
           case EstadoVoz::MANTEMENTO:
             break;
           case EstadoVoz::LIBERANDO:
-            mEnvelope -= kRelease;
+            mEnvelope -= mRateRelease;
             if (mEnvelope <= 0.0f) {
               mEnvelope = 0.0f;
               mEstado = EstadoVoz::LIBRE;
             }
             break;
           case EstadoVoz::ROUBANDO:
-            mEnvelope -= kRouboFadeOut;
+            mEnvelope -= mRateRoubo;
             if (mEnvelope <= 0.0f) {
               mEnvelope = 0.0f;
               // Fade-out rematado, activar a nova nota
               activar(mNotaPendente, mVelocidadePendente, mDatosMostraPendente,
                       mLonxitudeMostraPendente, mFrecuenciaMostraPendente);
-              // Como a nota acaba de activarse, no seguinte ciclo xa estará
-              // ATACANDO
             }
             break;
           default:
@@ -271,7 +334,7 @@ void VozSampler::render(float *bufferSaida, int32_t numFotogramas) {
 
       if (requiridas > 0) {
         // Asegurar capacidade (resize só aloca memoria se crecemos por riba da
-        // capacidade actual)
+        // capacidade actual — xa pre-alocada en activar())
         if (mTsBufferEntrada.size() < (size_t)requiridas) {
           mTsBufferEntrada.resize(requiridas);
         }
@@ -281,19 +344,11 @@ void VozSampler::render(float *bufferSaida, int32_t numFotogramas) {
           mTsBufferEntrada[i] = lerMostraBuffer();
         }
 
-        // Procesar e recuperar todo o dispoñible
-        // NOTA: procesar chamará a std::vector::resize no buffer de saída,
-        // polo que debemos ter reservado espazo dabondo antes.
-        if (mTsBufferSaida.capacity() < 4096)
-          mTsBufferSaida.reserve(4096);
-
         mTimeStretch.procesar(mTsBufferEntrada.data(), requiridas,
                               mTsBufferSaida, 0);
       } else {
         // RubberBand non necesita máis entrada, só recuperar saída
         int32_t necesarias = numFotogramas - mostrasXeradas;
-        if (mTsBufferSaida.capacity() < (size_t)necesarias)
-          mTsBufferSaida.reserve(necesarias);
         mTimeStretch.recuperar(mTsBufferSaida, necesarias);
       }
 
@@ -313,16 +368,23 @@ void VozSampler::render(float *bufferSaida, int32_t numFotogramas) {
     // ADSR envelope
     switch (mEstado) {
     case EstadoVoz::ATACANDO:
-      mEnvelope += kAtaque;
+      mEnvelope += mRateAtaque;
       if (mEnvelope >= 1.0f) {
         mEnvelope = 1.0f;
+        mEstado = EstadoVoz::DECAENDO;
+      }
+      break;
+    case EstadoVoz::DECAENDO:
+      mEnvelope -= mRateDecay;
+      if (mEnvelope <= mNivelSustain) {
+        mEnvelope = mNivelSustain;
         mEstado = EstadoVoz::MANTEMENTO;
       }
       break;
     case EstadoVoz::MANTEMENTO:
       break;
     case EstadoVoz::LIBERANDO:
-      mEnvelope -= kRelease;
+      mEnvelope -= mRateRelease;
       if (mEnvelope <= 0.0f) {
         mEnvelope = 0.0f;
         mEstado = EstadoVoz::LIBRE;
@@ -330,7 +392,7 @@ void VozSampler::render(float *bufferSaida, int32_t numFotogramas) {
       }
       break;
     case EstadoVoz::ROUBANDO:
-      mEnvelope -= kRouboFadeOut;
+      mEnvelope -= mRateRoubo;
       if (mEnvelope <= 0.0f) {
         mEnvelope = 0.0f;
         // Fade-out rematado, activar a nova nota

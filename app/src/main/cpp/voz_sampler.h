@@ -5,8 +5,15 @@
 
 namespace samplegal {
 
-/// Estado dunha voz individual
-enum class EstadoVoz { LIBRE, ATACANDO, MANTEMENTO, LIBERANDO, ROUBANDO };
+/// Estado dunha voz individual (ADSR completo)
+enum class EstadoVoz {
+  LIBRE,
+  ATACANDO,
+  DECAENDO,
+  MANTEMENTO,
+  LIBERANDO,
+  ROUBANDO
+};
 
 /**
  * VozSampler: reproduce un buffer PCM float32 cargado externamente.
@@ -33,6 +40,14 @@ public:
 
   bool estaActiva() const;
   int obterNota() const { return mNotaActual; }
+  EstadoVoz obterEstado() const { return mEstado; }
+
+  /// Forza a voz a LIBRE inmediatamente (sen fade-out). Usar só dende o fío de
+  /// audio.
+  void forzarLibre() {
+    mEstado = EstadoVoz::LIBRE;
+    mEnvelope = 0.0f;
+  }
 
   /** Devolve a posición de lectura normalizada (0.0 - 1.0) respecto á mostra */
   float obterPosicionRelativa() const {
@@ -52,6 +67,9 @@ public:
 
   /// Activa/desactiva o pitch shift con preservación de duración (WSOLA)
   void activarTimeStretch(bool activo);
+
+  /// Define parámetros ADSR (tempos en segundos, sustain 0.0-1.0)
+  void definirADSR(float ataque, float decay, float sustain, float release);
 
 private:
   // Converte nota MIDI a frecuencia en Hz
@@ -80,19 +98,30 @@ private:
   const float *mDatosMostra{nullptr};
   size_t mLonxitudeMostra{0};
 
-  // Marcadores de bucle
-  size_t mInicioBucle{0};
-  size_t mFinBucle{0};
-  bool mBucleActivo{false};
+  // Marcadores de bucle (atómicos para acceso seguro entre fíos)
+  std::atomic<size_t> mInicioBucle{0};
+  std::atomic<size_t> mFinBucle{0};
+  std::atomic<bool> mBucleActivo{false};
 
   // Crossfade regulable (en mostras, 0 = sen crossfade)
-  int32_t mLonxitudeCrossfade{0};
+  std::atomic<int32_t> mLonxitudeCrossfade{0};
 
-  // ADSR simplificado
+  // ADSR envelope
   float mEnvelope{0.0f};
-  static constexpr float kAtaque = 0.002f; // ~500 mostras @48kHz ≈ 10ms
-  static constexpr float kRelease = 0.005f;
-  static constexpr float kRouboFadeOut = 0.01f; // ~100 mostras @48kHz ≈ 2ms
+  float mNivelSustain{0.8f}; // nivel de sustain (0.0 - 1.0)
+
+  // Rates por mostra (calculadas a partir dos tempos en segundos)
+  float mRateAtaque{0.0f};  // incremento por mostra durante Attack
+  float mRateDecay{0.0f};   // decremento por mostra durante Decay
+  float mRateRelease{0.0f}; // decremento por mostra durante Release
+  float mRateRoubo{0.0f};   // decremento por mostra para voice-steal
+
+  // Valores por defecto (en segundos)
+  static constexpr float kAtaqueDefecto = 0.005f;  // 5ms
+  static constexpr float kDecayDefecto = 0.050f;   // 50ms
+  static constexpr float kSustainDefecto = 0.8f;   // 80%
+  static constexpr float kReleaseDefecto = 0.015f; // 15ms
+  static constexpr float kRouboDefecto = 0.002f;   // 2ms (fade-out moi rápido)
 
   // Datos pendentes para voice-stealing suave
   int mNotaPendente{-1};

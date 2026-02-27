@@ -33,6 +33,13 @@ Java_com_samplegal_MotorAudioNativo_liberar(JNIEnv * /*env*/, jobject /*obj*/) {
   }
 }
 
+JNIEXPORT jboolean JNICALL Java_com_samplegal_MotorAudioNativo_estaInicializado(
+    JNIEnv * /*env*/, jobject /*obj*/) {
+  if (!gMotor)
+    return JNI_FALSE;
+  return gMotor->estaInicializado() ? JNI_TRUE : JNI_FALSE;
+}
+
 // ── Reprodución
 // ───────────────────────────────────────────────────────────────
 
@@ -145,6 +152,13 @@ JNIEXPORT void JNICALL Java_com_samplegal_MotorAudioNativo_activarTimeStretch(
     JNIEnv * /*env*/, jobject /*obj*/, jboolean activo) {
   if (gMotor)
     gMotor->activarTimeStretch(activo == JNI_TRUE);
+}
+
+JNIEXPORT void JNICALL Java_com_samplegal_MotorAudioNativo_definirADSR(
+    JNIEnv * /*env*/, jobject /*obj*/, jfloat ataque, jfloat decay,
+    jfloat sustain, jfloat release) {
+  if (gMotor)
+    gMotor->definirADSR(ataque, decay, sustain, release);
 }
 
 // ── Ficheiros

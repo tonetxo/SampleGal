@@ -33,6 +33,9 @@ public:
   /// Libera todos os recursos de audio
   void liberar();
 
+  /// Indica se o motor está inicializado
+  bool estaInicializado() const { return mInicializado; }
+
   // ── Reprodución ──────────────────────────────────────────────────────────
 
   /// Activa unha voz para a nota MIDI indicada (0-127)
@@ -64,6 +67,9 @@ public:
   void definirModoBucle(int modo); ///< 0 = mostra completa + loop, 1 = só loop
   void activarTimeStretch(
       bool activo); ///< Activa pitch shift con preservación de duración
+
+  /// Define parámetros ADSR para todas as voces (tempos en segundos)
+  void definirADSR(float ataque, float decay, float sustain, float release);
 
   // ── Carga de mostras ──────────────────────────────────────────────────────
 
@@ -107,12 +113,17 @@ private:
   std::vector<VozSampler> mVoces{kNumVoces};
   Gravacion mGravacion;
 
-  // Mostra compartida entre voces
+  // Mostra compartida entre voces (só modificable desde o fío de audio)
   std::vector<float> mDatosMostra;
+
+  // ── Patrón de carga segura: o fío JNI escribe aquí, o fío de audio fai swap
+  // ──
+  std::vector<float> mMostraPendente;
+  std::atomic<bool> mHaiMostraPendente{false};
 
   // Buffer de gravación de saída (para debug de clics)
   std::vector<float> mBufferGrabacionSalida;
-  size_t mIndiceGrabacionSalida{0};
+  std::atomic<size_t> mIndiceGrabacionSalida{0};
   std::atomic<bool> mGrabandoSalida{false};
 
   // Parámetros (acceso atómico desde o callback de audio)

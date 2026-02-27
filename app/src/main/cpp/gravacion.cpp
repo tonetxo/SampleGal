@@ -1,11 +1,15 @@
 #include "gravacion.h"
 #include <algorithm>
 #include <android/log.h>
+#include <chrono>
 #include <cmath>
+#include <cstring>
 #include <oboe/Oboe.h>
+#include <thread>
 
 #define LOG_TAG "Gravacion"
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
+#define LOGW(...) __android_log_print(ANDROID_LOG_WARN, LOG_TAG, __VA_ARGS__)
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, __VA_ARGS__)
 
 namespace samplegal {
@@ -34,8 +38,8 @@ private:
 
 Gravacion::Gravacion(size_t capacidadeMaximaFotogramas)
     : mCapacidadeMaxima(capacidadeMaximaFotogramas) {
-  // Reservar capacidade para evitar realocacións durante a gravación
-  mBuffer.reserve(mCapacidadeMaxima);
+  // Pre-alocar TODO o buffer para evitar realocacións durante a gravación
+  mBuffer.resize(mCapacidadeMaxima, 0.0f);
 }
 
 // ── Inicialización
@@ -83,11 +87,53 @@ void Gravacion::liberar() {
 // ──────────────────────────────────────────────────────
 
 void Gravacion::iniciar() {
-  mEstado.store(EstadoGravacion::GRAVANDO);
-  if (mFluxoEntrada) {
-    mFluxoEntrada->start();
+  if (!mFluxoEntrada) {
+    LOGI("iniciar: Fluxo de entrada nulo. Tentando inicializar...");
+    inicializar(mFrecuenciaMostra);
+    if (!mFluxoEntrada) {
+      LOGE("iniciar: Fallou a inicialización do fluxo de entrada");
+      return;
+    }
   }
-  LOGI("Gravación iniciada");
+
+  // Resetear métricas
+  mNivelVU.store(0.0f);
+  mPosEscribir = 0;
+  mPosFinal = 0;
+
+  oboe::Result resultado = oboe::Result::ErrorBase;
+  int reintentos = 3;
+
+  while (reintentos > 0) {
+    resultado = mFluxoEntrada->start();
+    if (resultado == oboe::Result::OK) {
+      break;
+    }
+    LOGW("iniciar: Fallou o start() do fluxo de entrada: %s",
+         oboe::convertToText(resultado));
+
+    // Se fallou, o fluxo pode estar desconectado. Recrear completamente:
+    liberar();
+    std::this_thread::sleep_for(std::chrono::milliseconds(150));
+    LOGI("iniciar: Recreando fluxo de entrada...");
+    inicializar(mFrecuenciaMostra);
+
+    if (!mFluxoEntrada) {
+      LOGE("iniciar: Non se puido recrear o fluxo");
+      break;
+    }
+
+    reintentos--;
+  }
+
+  if (resultado == oboe::Result::OK) {
+    mEstado.store(EstadoGravacion::GRAVANDO);
+    LOGI("Gravación iniciada correctamente");
+  } else {
+    LOGE("iniciar: Non se puido iniciar a gravación tras varios intentos: %s",
+         oboe::convertToText(resultado));
+    mEstado.store(EstadoGravacion::PREPARADA);
+  }
 }
 
 void Gravacion::deter() {
@@ -95,13 +141,15 @@ void Gravacion::deter() {
   if (mFluxoEntrada) {
     mFluxoEntrada->stop();
   }
-  mPosFinal = mBuffer.size();
+  mPosFinal = mPosEscribir;
   LOGI("Gravación rematada: %zu fotogramas capturados", mPosFinal);
 }
 
 void Gravacion::reiniciar() {
-  mBuffer.clear();
+  // Non facemos clear(): mantemos a memoria alocada, só reiniciamos o índice
+  mPosEscribir = 0;
   mPosFinal = 0;
+  mNivelVU.store(0.0f);
   mEstado.store(EstadoGravacion::PREPARADA);
 }
 
@@ -110,7 +158,7 @@ void Gravacion::reiniciar() {
 
 void Gravacion::procesarFotogramas(const float *datos, int32_t numFotogramas) {
   // Evitar sobrepasar a capacidade máxima
-  size_t espazoDispo = mCapacidadeMaxima - mBuffer.size();
+  size_t espazoDispo = mCapacidadeMaxima - mPosEscribir;
   size_t copiar = std::min(static_cast<size_t>(numFotogramas), espazoDispo);
 
   if (copiar == 0) {
@@ -129,7 +177,9 @@ void Gravacion::procesarFotogramas(const float *datos, int32_t numFotogramas) {
   float vuActual = mNivelVU.load();
   mNivelVU.store(vuActual * 0.8f + nivelPico * 0.2f);
 
-  mBuffer.insert(mBuffer.end(), datos, datos + copiar);
+  // Copia segura sen alocacións (memcpy sobre buffer pre-alocado)
+  std::memcpy(mBuffer.data() + mPosEscribir, datos, copiar * sizeof(float));
+  mPosEscribir += copiar;
 }
 
 } // namespace samplegal

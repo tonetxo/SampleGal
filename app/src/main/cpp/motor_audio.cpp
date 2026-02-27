@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <android/log.h>
 #include <cmath>
+#include <cstring>
 
 #define LOG_TAG "MotorAudio"
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
@@ -78,10 +79,10 @@ bool MotorAudio::abrirFluxoSaida() {
     return false;
   }
 
-  // Configurar o tamaño real do buffer en base ao tamaño de ráfaga (burst)
-  // óptimo Isto axuda significativamente contra os under-runs
+  // Configurar o tamaño real do buffer: burstSize * 4 ofrece máis marxe
+  // contra under-runs en hardware de gama media (~5ms latencia extra)
   int32_t burstSize = mFluxoSaida->getFramesPerBurst();
-  mFluxoSaida->setBufferSizeInFrames(burstSize * 2);
+  mFluxoSaida->setBufferSizeInFrames(burstSize * 4);
 
   LOGI("Fluxo de saída aberto: %d Hz, latencia estimada: %d ms, Buffer: %d",
        mFluxoSaida->getSampleRate(),
@@ -97,12 +98,22 @@ oboe::DataCallbackResult MotorAudio::onAudioReady(oboe::AudioStream * /*fluxo*/,
                                                   void *audioData,
                                                   int32_t numFotogramas) {
 
+  // ── Adoptar mostra pendente (swap seguro no fío de audio) ─────────────────
+  if (mHaiMostraPendente.load(std::memory_order_acquire)) {
+    // Forzar todas as voces a LIBRE para que non lean o buffer vello
+    for (auto &voz : mVoces) {
+      voz.forzarLibre();
+    }
+    mDatosMostra.swap(mMostraPendente);
+    mHaiMostraPendente.store(false, std::memory_order_release);
+  }
+
   auto *saida = reinterpret_cast<float *>(audioData);
 
   // Limpar o buffer de saída
   std::fill(saida, saida + numFotogramas * 2, 0.0f);
 
-  const float volume = mVolume.load();
+  const float volume = mVolume.load(std::memory_order_relaxed);
 
   // Mesturar todas as voces activas
   float nivelPico = 0.0f;
@@ -122,22 +133,23 @@ oboe::DataCallbackResult MotorAudio::onAudioReady(oboe::AudioStream * /*fluxo*/,
   }
 
   // Actualizar VU meter con suavizado exponencial
-  float vuActual = mNivelVU.load();
+  float vuActual = mNivelVU.load(std::memory_order_relaxed);
   float vuNovo = vuActual * 0.9f + nivelPico * 0.1f;
-  mNivelVU.store(vuNovo);
+  mNivelVU.store(vuNovo, std::memory_order_relaxed);
 
   // ── Captura de saída para gravación (Debug) ──────────────────────────────
-  if (mGrabandoSalida.load()) {
+  if (mGrabandoSalida.load(std::memory_order_relaxed)) {
     const float *pSaida = static_cast<const float *>(audioData);
     size_t numMostras = numFotogramas * 2;
+    size_t idx = mIndiceGrabacionSalida.load(std::memory_order_relaxed);
 
     // Copia segura sen alocacións (a memoria xa está reservada)
-    if (mIndiceGrabacionSalida + numMostras <= mBufferGrabacionSalida.size()) {
-      std::memcpy(mBufferGrabacionSalida.data() + mIndiceGrabacionSalida,
-                  pSaida, numMostras * sizeof(float));
-      mIndiceGrabacionSalida += numMostras;
+    if (idx + numMostras <= mBufferGrabacionSalida.size()) {
+      std::memcpy(mBufferGrabacionSalida.data() + idx, pSaida,
+                  numMostras * sizeof(float));
+      mIndiceGrabacionSalida.store(idx + numMostras, std::memory_order_relaxed);
     } else {
-      mGrabandoSalida.store(false);
+      mGrabandoSalida.store(false, std::memory_order_relaxed);
     }
   }
 
@@ -158,16 +170,27 @@ void MotorAudio::notaActivada(int nota) {
     }
   }
 
-  // 2. Se non hai voces libres, facer "Voice Stealing"
+  // 2. Se non hai voces libres, facer "Voice Stealing" intelixente
   if (!vozSeleccionada) {
-    // Preferimos roubar voces que xa están na fase de liberación (releas)
+    // Prioridade: voces en ROUBANDO > LIBERANDO > calquera (voz 0 como
+    // fallback)
     for (auto &voz : mVoces) {
-      // Necesitamos un xeito de saber se está MANTEMENTO ou LIBERANDO...
-      // Como non temos getter de estado, collemos a voz 0 por defecto, pero
-      // usamos a nova función de roubo suave. (Tamén poderiamos engadir un
-      // getter)
+      if (voz.obterEstado() == EstadoVoz::ROUBANDO) {
+        vozSeleccionada = &voz;
+        break;
+      }
     }
-    vozSeleccionada = &mVoces[0];
+    if (!vozSeleccionada) {
+      for (auto &voz : mVoces) {
+        if (voz.obterEstado() == EstadoVoz::LIBERANDO) {
+          vozSeleccionada = &voz;
+          break;
+        }
+      }
+    }
+    if (!vozSeleccionada) {
+      vozSeleccionada = &mVoces[0];
+    }
   }
 
   const float intensidade = mIntensidade.load();
@@ -228,16 +251,26 @@ void MotorAudio::notaDesactivada(int nota) {
 void MotorAudio::iniciarGravacion() {
   mGravacion.reiniciar();
   mGravacion.iniciar();
-  LOGI("Gravación iniciada");
+  if (mGravacion.estado() == EstadoGravacion::GRAVANDO) {
+    LOGI("MotorAudio: Gravación iniciada con éxito");
+  } else {
+    LOGE("MotorAudio: Fallou o inicio da gravación");
+  }
 }
 
 void MotorAudio::deterGravacion() {
   mGravacion.deter();
-  // Transferir o gravado como mostra reproducible
+  // Transferir o gravado como mostra pendente (o fío de audio fará o swap)
   if (mGravacion.lonxitude() > 0) {
-    mDatosMostra.assign(mGravacion.datos(),
-                        mGravacion.datos() + mGravacion.lonxitude());
-    LOGI("Gravación rematada: %zu mostras", mDatosMostra.size());
+    // Esperar a que se consuma calquera mostra pendente anterior
+    while (mHaiMostraPendente.load(std::memory_order_acquire)) {
+      // Spin moi breve — o callback de audio é rápido
+    }
+    mMostraPendente.assign(mGravacion.datos(),
+                           mGravacion.datos() + mGravacion.lonxitude());
+    mHaiMostraPendente.store(true, std::memory_order_release);
+    LOGI("Gravación rematada: %zu mostras (pendente de swap)",
+         mMostraPendente.size());
   }
 }
 
@@ -247,7 +280,7 @@ void MotorAudio::iniciarGrabacionSalida() {
   // PRE-ALOCAR MEMORIA fóra do fío de audio
   // 30 segundos a 48kHz estéreo = 2.88M mostras (~11.5 MB)
   mBufferGrabacionSalida.assign(30 * 48000 * 2, 0.0f);
-  mIndiceGrabacionSalida = 0;
+  mIndiceGrabacionSalida.store(0, std::memory_order_relaxed);
   mGrabandoSalida.store(true);
   LOGI("Gravación de SAÍDA iniciada (memoria pre-alocada)");
 }
@@ -255,7 +288,8 @@ void MotorAudio::iniciarGrabacionSalida() {
 void MotorAudio::deterGrabacionSalida() {
   mGrabandoSalida.store(false);
   // Axustar o tamaño ao que realmente se gravou
-  mBufferGrabacionSalida.resize(mIndiceGrabacionSalida);
+  size_t idx = mIndiceGrabacionSalida.load(std::memory_order_relaxed);
+  mBufferGrabacionSalida.resize(idx);
   LOGI("Gravación de SAÍDA detida: %zu mostras", mBufferGrabacionSalida.size());
 }
 
@@ -320,6 +354,13 @@ void MotorAudio::activarTimeStretch(bool activo) {
     voz.activarTimeStretch(activo);
   }
 }
+
+void MotorAudio::definirADSR(float ataque, float decay, float sustain,
+                             float release) {
+  for (auto &voz : mVoces) {
+    voz.definirADSR(ataque, decay, sustain, release);
+  }
+}
 // ── Carga de mostras
 // ──────────────────────────────────────────────────────────
 
@@ -336,13 +377,14 @@ bool MotorAudio::cargarMostraPCM(const float *datos, size_t numMostras) {
     LOGE("cargarMostraPCM: datos nulos ou lonxitude cero");
     return false;
   }
-  // Copiar os datos ao buffer interno (thread-safe: facemos a copia antes
-  // de que o callback de audio poida acceder á nova mostra)
-  std::vector<float> novaMostra(datos, datos + numMostras);
-  // Intercambio atómico do buffer (swap é máis seguro que assign durante
-  // playback)
-  mDatosMostra.swap(novaMostra);
-  LOGI("Mostra PCM cargada: %zu mostras (%.2f s)", numMostras,
+  // Esperar a que se consuma calquera mostra pendente anterior
+  while (mHaiMostraPendente.load(std::memory_order_acquire)) {
+    // Spin moi breve — o callback de audio é rápido
+  }
+  // Escribir no buffer de staging (fío JNI). O fío de audio fará o swap.
+  mMostraPendente.assign(datos, datos + numMostras);
+  mHaiMostraPendente.store(true, std::memory_order_release);
+  LOGI("Mostra PCM preparada para swap: %zu mostras (%.2f s)", numMostras,
        static_cast<float>(numMostras) / static_cast<float>(kFrecuenciaMostra));
   return true;
 }

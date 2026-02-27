@@ -18,6 +18,9 @@ object MotorAudioNativo {
     /** Libera todos os recursos de audio */
     external fun liberar()
 
+    /** Indica se o motor está inicializado e con fluxos abertos */
+    external fun estaInicializado(): Boolean
+
     // ── Reprodución ───────────────────────────────────────────────────────────
 
     /** Activa a nota MIDI indicada (0–127) */
@@ -70,6 +73,15 @@ object MotorAudioNativo {
 
     /** Activa/desactiva o pitch shift con preservación de duración (WSOLA) */
     external fun activarTimeStretch(activo: Boolean)
+
+    /**
+     * Define os parámetros do envelope ADSR para todas as voces.
+     * @param ataque  tempo de ataque en segundos (0.001 – 2.0)
+     * @param decay   tempo de decaemento en segundos (0.001 – 2.0)
+     * @param sustain nivel de sustain (0.0 – 1.0)
+     * @param release tempo de liberación en segundos (0.001 – 5.0)
+     */
+    external fun definirADSR(ataque: Float, decay: Float, sustain: Float, release: Float)
 
     // ── Ficheiros ─────────────────────────────────────────────────────────────
 

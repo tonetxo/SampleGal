@@ -52,6 +52,7 @@ public:
 
 private:
   std::vector<float> mBuffer;
+  size_t mPosEscribir{0}; // posición de escritura no buffer (sen alocacións)
   size_t mPosFinal{0};
   size_t mCapacidadeMaxima;
   std::atomic<EstadoGravacion> mEstado{EstadoGravacion::PREPARADA};

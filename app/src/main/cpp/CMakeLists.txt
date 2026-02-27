@@ -26,9 +26,13 @@ file(GLOB RUBBERBAND_SRC
 add_library(
     samplegalaudio
     SHARED
+    motor_audio.h
     motor_audio.cpp
+    voz_sampler.h
     voz_sampler.cpp
+    gravacion.h
     gravacion.cpp
+    timestretch.h
     timestretch.cpp
     ponte_jni.cpp
     ${KISSFFT_SRC}

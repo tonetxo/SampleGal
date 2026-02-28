@@ -21,7 +21,13 @@ void VozSampler::activar(int nota, float velocidade, const float *datosMostra,
   mNotaActual = nota;
   mDatosMostra = datosMostra;
   mLonxitudeMostra = lonxitudeMostra;
+
+  // O inicio debe ser sempre matemático para manter o timing.
   mPosicion = 0.0;
+
+  // Garantir que a envolvente comece en 0.0 para que sexa un Fundido de Entrada
+  // matemático perfecto. Xa temos un tempo mínimo de ataque (1.5ms) que evitará
+  // o clic.
   mEnvelope = 0.0f;
 
   // Calcular incremento de posición para pitch (ratio de resampling)
@@ -47,14 +53,22 @@ void VozSampler::activar(int nota, float velocidade, const float *datosMostra,
   // Calcular rates ADSR a partir dos tempos (en segundos) e a frecuencia de
   // mostra
   float sr = static_cast<float>(mFrecuenciaMostra);
-  float atkTime = kAtaqueDefecto;
+
+  // Mínimo de de-click para evitar chasquidos se o ataque é demasiado curto (<
+  // 1ms) ou arrinca fóra dun paso por cero.
+  float atkTime = std::max(0.0015f, kAtaqueDefecto);
   float decTime = kDecayDefecto;
   float relTime = kReleaseDefecto;
   float stlTime = kRouboDefecto;
 
   // Se se configuraron valores personalizados vía definirADSR, úsanse eses
   if (mRateAtaque > 0.0f) {
-    // Xa están calculados, só recalculamos se cambiou a frecuencia
+    // Xa están calculados por definirADSR, pero forzámoslles un límite de
+    // seguridade anti-clip. O límite será 1.5 milisegundos de ramp-up como
+    // mínimo absoluto para calquera transitorio.
+    float maxRate = 1.0f / (0.0015f * sr);
+    if (mRateAtaque > maxRate)
+      mRateAtaque = maxRate;
   } else {
     mRateAtaque = 1.0f / (atkTime * sr);
     mRateDecay = 1.0f / (decTime * sr);
@@ -139,7 +153,22 @@ void VozSampler::definirCrossfade(int32_t mostras) {
 }
 
 void VozSampler::definirPosicionInicial(double posicion) {
-  mPosicion = posicion;
+  // Buscar paso por cero dende a posición solicitada
+  size_t inicioSeguro = static_cast<size_t>(posicion);
+  if (mDatosMostra != nullptr && mLonxitudeMostra > 0) {
+    size_t maxBusca = std::min(inicioSeguro + 400, mLonxitudeMostra - 1);
+    for (size_t i = inicioSeguro; i < maxBusca; ++i) {
+      if (i == 0)
+        continue;
+      if (mDatosMostra[i] == 0.0f ||
+          (mDatosMostra[i - 1] < 0.0f && mDatosMostra[i] > 0.0f) ||
+          (mDatosMostra[i - 1] > 0.0f && mDatosMostra[i] < 0.0f)) {
+        inicioSeguro = i;
+        break;
+      }
+    }
+  }
+  mPosicion = static_cast<double>(inicioSeguro);
 }
 
 void VozSampler::activarTimeStretch(bool activo) {
@@ -149,7 +178,12 @@ void VozSampler::activarTimeStretch(bool activo) {
 void VozSampler::definirADSR(float ataque, float decay, float sustain,
                              float release) {
   float sr = static_cast<float>(mFrecuenciaMostra);
-  mRateAtaque = (ataque > 0.0f) ? 1.0f / (ataque * sr) : 1.0f;
+
+  // Mínimo absoluto de 1.5ms para ataques para que nunca de "clic" ao empezar
+  // no medio dunha onda que non estea en paso por cero (zero-crossing).
+  float atkEfectivo = std::max(0.0015f, ataque);
+
+  mRateAtaque = 1.0f / (atkEfectivo * sr);
   mRateDecay = (decay > 0.0f) ? 1.0f / (decay * sr) : 1.0f;
   mNivelSustain = std::clamp(sustain, 0.0f, 1.0f);
   mRateRelease = (release > 0.0f) ? 1.0f / (release * sr) : 1.0f;
@@ -298,6 +332,9 @@ void VozSampler::render(float *bufferSaida, int32_t numFotogramas) {
               // Fade-out rematado, activar a nova nota
               activar(mNotaPendente, mVelocidadePendente, mDatosMostraPendente,
                       mLonxitudeMostraPendente, mFrecuenciaMostraPendente);
+              // Como TimeStretch procesa por bloques e os buffers xa están
+              // consumidos parcialmente, reinicializamos RubberBand aquí.
+              mTimeStretch.reiniciar();
             }
             break;
           default:
@@ -389,7 +426,7 @@ void VozSampler::render(float *bufferSaida, int32_t numFotogramas) {
       if (mEnvelope <= 0.0f) {
         mEnvelope = 0.0f;
         mEstado = EstadoVoz::LIBRE;
-        return; // Rematou
+        // Non usar return! Permitimos que o ciclo de loop salte silandeiro
       }
       break;
     case EstadoVoz::ROUBANDO:
@@ -399,6 +436,7 @@ void VozSampler::render(float *bufferSaida, int32_t numFotogramas) {
         // Fade-out rematado, activar a nova nota
         activar(mNotaPendente, mVelocidadePendente, mDatosMostraPendente,
                 mLonxitudeMostraPendente, mFrecuenciaMostraPendente);
+        // Non usar return! No seguinte i do bucle empezará ATACANDO
       }
       break;
     default:

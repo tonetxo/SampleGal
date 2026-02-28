@@ -16,6 +16,7 @@ import androidx.compose.ui.input.pointer.*
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.samplegal.ui.tema.*
@@ -59,6 +60,17 @@ fun TecladoMusical(
     modifier:          Modifier = Modifier
 ) {
     val teclasPremidas = remember { mutableStateMapOf<Long, Int>() }
+
+    // ── DESACTIVAR sons do sistema ao tocar (causa de "clics" fantasma) ──
+    val view = LocalView.current
+    DisposableEffect(Unit) {
+        view.isSoundEffectsEnabled = false
+        view.isHapticFeedbackEnabled = false
+        onDispose {
+            view.isSoundEffectsEnabled = true
+            view.isHapticFeedbackEnabled = true
+        }
+    }
 
     // Só teclas brancas para calcular anchuras
     val brancas = TECLAS_PIANO.filter { !it.esNegra }

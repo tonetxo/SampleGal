@@ -98,9 +98,18 @@ oboe::DataCallbackResult MotorAudio::onAudioReady(oboe::AudioStream * /*fluxo*/,
                                                   void *audioData,
                                                   int32_t numFotogramas) {
 
+  // ── Drenar a cola de eventos de nota (fío JNI → fío de audio) ─────────────
+  // É seguro: só este fío (audio) consume da cola.
+  EventoNota evento;
+  while (mColaEventos.desencolar(evento)) {
+    if (evento.tipo == TipoEventoNota::ACTIVAR)
+      procesarNotaActivada(evento.nota);
+    else
+      procesarNotaDesactivada(evento.nota);
+  }
+
   // ── Adoptar mostra pendente (swap seguro no fío de audio) ─────────────────
   if (mHaiMostraPendente.load(std::memory_order_acquire)) {
-    // Forzar todas as voces a LIBRE para que non lean o buffer vello
     for (auto &voz : mVoces) {
       voz.forzarLibre();
     }
@@ -114,36 +123,32 @@ oboe::DataCallbackResult MotorAudio::onAudioReady(oboe::AudioStream * /*fluxo*/,
   std::fill(saida, saida + numFotogramas * 2, 0.0f);
 
   const float volume = mVolume.load(std::memory_order_relaxed);
-
-  // Mesturar todas as voces activas
   float nivelPico = 0.0f;
 
+  // Mesturar todas as voces activas
   for (auto &voz : mVoces) {
     if (voz.estaActiva()) {
       voz.render(saida, numFotogramas);
     }
   }
 
-  // Aplicar volume mestre e calcular nivel VU
+  // Aplicar volume mestre, saturación suave (soft clipping) e calcular nivel VU
   for (int i = 0; i < numFotogramas * 2; ++i) {
-    saida[i] *= volume;
-    float abs = std::fabs(saida[i]);
-    if (abs > nivelPico)
-      nivelPico = abs;
+    saida[i] = std::tanh(saida[i] * volume);
+    float absSample = std::fabs(saida[i]);
+    if (absSample > nivelPico)
+      nivelPico = absSample;
   }
 
   // Actualizar VU meter con suavizado exponencial
   float vuActual = mNivelVU.load(std::memory_order_relaxed);
-  float vuNovo = vuActual * 0.9f + nivelPico * 0.1f;
-  mNivelVU.store(vuNovo, std::memory_order_relaxed);
+  mNivelVU.store(vuActual * 0.9f + nivelPico * 0.1f, std::memory_order_relaxed);
 
-  // ── Captura de saída para gravación (Debug) ──────────────────────────────
+  // ── Captura de saída para gravación de debug ─────────────────────────────
   if (mGrabandoSalida.load(std::memory_order_relaxed)) {
     const float *pSaida = static_cast<const float *>(audioData);
     size_t numMostras = numFotogramas * 2;
     size_t idx = mIndiceGrabacionSalida.load(std::memory_order_relaxed);
-
-    // Copia segura sen alocacións (a memoria xa está reservada)
     if (idx + numMostras <= mBufferGrabacionSalida.size()) {
       std::memcpy(mBufferGrabacionSalida.data() + idx, pSaida,
                   numMostras * sizeof(float));
@@ -156,10 +161,22 @@ oboe::DataCallbackResult MotorAudio::onAudioReady(oboe::AudioStream * /*fluxo*/,
   return oboe::DataCallbackResult::Continue;
 }
 
-// ── Reprodución
+// ── Reprodución (chamada dende o fío JNI)
 // ───────────────────────────────────────────────────────────────
 
 void MotorAudio::notaActivada(int nota) {
+  // So encolar — NON tocar voces directo: o audio thread pode estar lendo
+  mColaEventos.encolar({TipoEventoNota::ACTIVAR, nota});
+}
+
+void MotorAudio::notaDesactivada(int nota) {
+  mColaEventos.encolar({TipoEventoNota::DESACTIVAR, nota});
+}
+
+// ── Procesamento de notas (chamado dende o fío de audio)
+// ───────────────────────────────────────────────────────────────
+
+void MotorAudio::procesarNotaActivada(int nota) {
   VozSampler *vozSeleccionada = nullptr;
 
   // 1. Tentar atopar unha voz libre
@@ -234,7 +251,7 @@ void MotorAudio::notaActivada(int nota) {
   }
 }
 
-void MotorAudio::notaDesactivada(int nota) {
+void MotorAudio::procesarNotaDesactivada(int nota) {
   // Libera todas as voces que están a tocar esa nota
   // (Nota: para un seguimento exacto por nota necesitaría gardar qué voz →
   // nota)

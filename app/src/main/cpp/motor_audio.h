@@ -1,12 +1,54 @@
 #pragma once
 #include "gravacion.h"
 #include "voz_sampler.h"
+#include <array>
 #include <atomic>
 #include <memory>
 #include <oboe/Oboe.h>
 #include <vector>
 
 namespace samplegal {
+
+/// Tipo de evento de nota
+enum class TipoEventoNota : uint8_t { ACTIVAR, DESACTIVAR };
+
+/// Un evento de nota na cola (lock-free SPSC ring buffer)
+struct EventoNota {
+  TipoEventoNota tipo;
+  int nota{0};
+};
+
+/// Cola lock-free SPSC para pasar eventos de nota do fío JNI ao fío de audio.
+/// Tamaño: potencia de 2 para que o modulo sexa un AND bit a bit.
+template <size_t N> class ColaSPSC {
+  static_assert((N & (N - 1)) == 0, "N debe ser potencia de 2");
+
+public:
+  /// Encolar (chámase dende o fío JNI). Devolve false se está chea.
+  bool encolar(const EventoNota &e) noexcept {
+    size_t produccion = mProduccion.load(std::memory_order_relaxed);
+    size_t seguinte = (produccion + 1) & (N - 1);
+    if (seguinte == mConsumo.load(std::memory_order_acquire))
+      return false; // chea
+    mBuffer[produccion] = e;
+    mProduccion.store(seguinte, std::memory_order_release);
+    return true;
+  }
+  /// Desencolar (chámase só dende o fío de audio).
+  bool desencolar(EventoNota &saida) noexcept {
+    size_t consumo = mConsumo.load(std::memory_order_relaxed);
+    if (consumo == mProduccion.load(std::memory_order_acquire))
+      return false; // baleira
+    saida = mBuffer[consumo];
+    mConsumo.store((consumo + 1) & (N - 1), std::memory_order_release);
+    return true;
+  }
+
+private:
+  std::array<EventoNota, N> mBuffer;
+  std::atomic<size_t> mProduccion{0};
+  std::atomic<size_t> mConsumo{0};
+};
 
 /// Número máximo de voces simultáneas (polifonía)
 static constexpr int kNumVoces = 8;
@@ -109,6 +151,12 @@ private:
   /// Reinicia o motor tras un desconecte de dispositivo
   void reiniciarFluxo();
 
+  /// Procesa un evento ACTIVAR-NOTA (só dentro do fío de audio)
+  void procesarNotaActivada(int nota);
+
+  /// Procesa un evento DESACTIVAR-NOTA (só dentro do fío de audio)
+  void procesarNotaDesactivada(int nota);
+
   std::shared_ptr<oboe::AudioStream> mFluxoSaida;
   std::vector<VozSampler> mVoces{kNumVoces};
   Gravacion mGravacion;
@@ -144,6 +192,9 @@ private:
 
   // TimeStretch: pitch shift con preservación de duración
   std::atomic<bool> mTimeStretchActivo{false};
+
+  /// Cola lock-free de eventos de nota (JNI → audio thread)
+  ColaSPSC<64> mColaEventos;
 
   bool mInicializado{false};
 };

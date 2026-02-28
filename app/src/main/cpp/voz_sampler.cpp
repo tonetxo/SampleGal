@@ -8,8 +8,9 @@ namespace samplegal {
 static constexpr float kPi = 3.14159265358979323846f;
 
 /// Crossfade mínimo automático nos puntos de bucle (evita clics por
-/// descontinuidade)
-static constexpr int32_t kCrossfadeMinimo = 64;
+/// descontinuidade). 512 mostras a 48kHz = ~10.7ms, suficiente para
+/// a maioría de formas de onda sen causar artefactos audibles.
+static constexpr int32_t kCrossfadeMinimo = 512;
 
 VozSampler::VozSampler() = default;
 
@@ -292,6 +293,10 @@ void VozSampler::render(float *bufferSaida, int32_t numFotogramas) {
   if (mTimeStretchActivo && mTimeStretch.estaActivo()) {
     int32_t mostrasXeradas = 0;
 
+    // Suavizado exponencial para evitar clics nas transicións de estado
+    float envelopeObxectivo = 0.0f;
+    float rateSuavizado = 0.0f;
+
     while (mostrasXeradas < numFotogramas) {
       // Primeiro: consumir mostras xa dispoñibles no buffer de saída
       int32_t dispoñibles =
@@ -300,45 +305,61 @@ void VozSampler::render(float *bufferSaida, int32_t numFotogramas) {
         int32_t copiar = std::min(dispoñibles, numFotogramas - mostrasXeradas);
 
         for (int32_t i = 0; i < copiar; ++i) {
-          // Aplicar ADSR envelope DESPOIS de RubberBand (non antes!)
+          // Calcular obxectivo e rate segundo o estado
           switch (mEstado) {
           case EstadoVoz::ATACANDO:
-            mEnvelope += mRateAtaque;
-            if (mEnvelope >= 1.0f) {
-              mEnvelope = 1.0f;
-              mEstado = EstadoVoz::DECAENDO;
-            }
+            envelopeObxectivo = 1.0f;
+            rateSuavizado = mRateAtaque;
             break;
           case EstadoVoz::DECAENDO:
-            mEnvelope -= mRateDecay;
-            if (mEnvelope <= mNivelSustain) {
-              mEnvelope = mNivelSustain;
-              mEstado = EstadoVoz::MANTEMENTO;
-            }
+            envelopeObxectivo = mNivelSustain;
+            rateSuavizado = mRateDecay;
             break;
           case EstadoVoz::MANTEMENTO:
+            envelopeObxectivo = mNivelSustain;
+            rateSuavizado = 0.0f;
             break;
           case EstadoVoz::LIBERANDO:
-            mEnvelope -= mRateRelease;
-            if (mEnvelope <= 0.0f) {
-              mEnvelope = 0.0f;
-              mEstado = EstadoVoz::LIBRE;
-            }
+            envelopeObxectivo = 0.0f;
+            rateSuavizado = mRateRelease;
             break;
           case EstadoVoz::ROUBANDO:
-            mEnvelope -= mRateRoubo;
-            if (mEnvelope <= 0.0f) {
-              mEnvelope = 0.0f;
-              // Fade-out rematado, activar a nova nota
-              activar(mNotaPendente, mVelocidadePendente, mDatosMostraPendente,
-                      mLonxitudeMostraPendente, mFrecuenciaMostraPendente);
-              // Como TimeStretch procesa por bloques e os buffers xa están
-              // consumidos parcialmente, reinicializamos RubberBand aquí.
-              mTimeStretch.reiniciar();
-            }
+            envelopeObxectivo = 0.0f;
+            rateSuavizado = mRateRoubo;
             break;
           default:
+            envelopeObxectivo = mEnvelope;
+            rateSuavizado = 0.0f;
             break;
+          }
+
+          // Aplicar suavizado exponencial cara ao obxectivo
+          if (mEnvelope < envelopeObxectivo) {
+            mEnvelope = std::min(mEnvelope + rateSuavizado, envelopeObxectivo);
+          } else if (mEnvelope > envelopeObxectivo) {
+            mEnvelope = std::max(mEnvelope - rateSuavizado, envelopeObxectivo);
+          }
+
+          // Transicións de estado despois do suavizado
+          if (mEstado == EstadoVoz::ATACANDO && mEnvelope >= 1.0f) {
+            mEstado = EstadoVoz::DECAENDO;
+          } else if (mEstado == EstadoVoz::DECAENDO && mEnvelope <= mNivelSustain) {
+            mEstado = EstadoVoz::MANTEMENTO;
+          } else if (mEstado == EstadoVoz::LIBERANDO && mEnvelope <= 0.0f) {
+            mEstado = EstadoVoz::LIBRE;
+          } else if (mEstado == EstadoVoz::ROUBANDO && mEnvelope <= 0.0f) {
+            mEstado = EstadoVoz::LIBRE;
+            // Fade-out rematado, activar a nova nota
+            activar(mNotaPendente, mVelocidadePendente, mDatosMostraPendente,
+                    mLonxitudeMostraPendente, mFrecuenciaMostraPendente);
+            // Reiniciar TimeStretch de forma segura
+            mTimeStretch.reiniciar();
+            mTsBufferSaida.clear();
+            mTsIndiceSaida = 0;
+            mTsBufferEntrada.clear();
+            // Reiniciar variables para a nova nota
+            envelopeObxectivo = 0.0f;
+            rateSuavizado = mRateAtaque;
           }
 
           float mostra =
@@ -399,48 +420,64 @@ void VozSampler::render(float *bufferSaida, int32_t numFotogramas) {
   }
 
   // ── Modo clásico (resampling puro, sen preservación de duración) ──────────
+  // Suavizado exponencial para evitar clics nas transicións de estado
+  float envelopeObxectivo = 0.0f;
+  float rateSuavizado = 0.0f;
+
   for (int32_t i = 0; i < numFotogramas; ++i) {
     if (mEstado == EstadoVoz::LIBRE)
       break;
 
-    // ADSR envelope
+    // Calcular obxectivo e rate segundo o estado
     switch (mEstado) {
     case EstadoVoz::ATACANDO:
-      mEnvelope += mRateAtaque;
-      if (mEnvelope >= 1.0f) {
-        mEnvelope = 1.0f;
-        mEstado = EstadoVoz::DECAENDO;
-      }
+      envelopeObxectivo = 1.0f;
+      rateSuavizado = mRateAtaque;
       break;
     case EstadoVoz::DECAENDO:
-      mEnvelope -= mRateDecay;
-      if (mEnvelope <= mNivelSustain) {
-        mEnvelope = mNivelSustain;
-        mEstado = EstadoVoz::MANTEMENTO;
-      }
+      envelopeObxectivo = mNivelSustain;
+      rateSuavizado = mRateDecay;
       break;
     case EstadoVoz::MANTEMENTO:
+      envelopeObxectivo = mNivelSustain;
+      rateSuavizado = 0.0f;
       break;
     case EstadoVoz::LIBERANDO:
-      mEnvelope -= mRateRelease;
-      if (mEnvelope <= 0.0f) {
-        mEnvelope = 0.0f;
-        mEstado = EstadoVoz::LIBRE;
-        // Non usar return! Permitimos que o ciclo de loop salte silandeiro
-      }
+      envelopeObxectivo = 0.0f;
+      rateSuavizado = mRateRelease;
       break;
     case EstadoVoz::ROUBANDO:
-      mEnvelope -= mRateRoubo;
-      if (mEnvelope <= 0.0f) {
-        mEnvelope = 0.0f;
-        // Fade-out rematado, activar a nova nota
-        activar(mNotaPendente, mVelocidadePendente, mDatosMostraPendente,
-                mLonxitudeMostraPendente, mFrecuenciaMostraPendente);
-        // Non usar return! No seguinte i do bucle empezará ATACANDO
-      }
+      envelopeObxectivo = 0.0f;
+      rateSuavizado = mRateRoubo;
       break;
     default:
+      envelopeObxectivo = mEnvelope;
+      rateSuavizado = 0.0f;
       break;
+    }
+
+    // Aplicar suavizado exponencial cara ao obxectivo
+    if (mEnvelope < envelopeObxectivo) {
+      mEnvelope = std::min(mEnvelope + rateSuavizado, envelopeObxectivo);
+    } else if (mEnvelope > envelopeObxectivo) {
+      mEnvelope = std::max(mEnvelope - rateSuavizado, envelopeObxectivo);
+    }
+
+    // Transicións de estado despois do suavizado
+    if (mEstado == EstadoVoz::ATACANDO && mEnvelope >= 1.0f) {
+      mEstado = EstadoVoz::DECAENDO;
+    } else if (mEstado == EstadoVoz::DECAENDO && mEnvelope <= mNivelSustain) {
+      mEstado = EstadoVoz::MANTEMENTO;
+    } else if (mEstado == EstadoVoz::LIBERANDO && mEnvelope <= 0.0f) {
+      mEstado = EstadoVoz::LIBRE;
+    } else if (mEstado == EstadoVoz::ROUBANDO && mEnvelope <= 0.0f) {
+      mEstado = EstadoVoz::LIBRE;
+      // Fade-out rematado, activar a nova nota
+      activar(mNotaPendente, mVelocidadePendente, mDatosMostraPendente,
+              mLonxitudeMostraPendente, mFrecuenciaMostraPendente);
+      // Reiniciar variables para a nova nota
+      envelopeObxectivo = 0.0f;
+      rateSuavizado = mRateAtaque;
     }
 
     float mostra = lerMostraBuffer();

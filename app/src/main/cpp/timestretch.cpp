@@ -20,22 +20,31 @@ void TimeStretch::configurar(int32_t frecuenciaMostra) {
   // NOTA: Cambiamos ao motor R2 (Faster) porque R3 é demasiado pesado
   // para o fío de audio deste hardware, causando clics de CPU.
   //
-  // Opcións seleccionadas:
-  //   - OptionPitchHighConsistency: Consistencia de pitch sen descontinuidades
-  //     cando o pitch ratio cambia. NON combinar con OptionPitchHighQuality
-  //     (son mutuamente exclusivas no mesmo grupo de flags).
-  //   - OptionTransientsSmooth: Non reiniciar fases nos transitorios.
-  //     O modo Crisp (defecto) pode causar "interruptions in stable sounds"
-  //     segundo a documentación de RubberBand, o que provoca clics.
-  //   - OptionSmoothingOn: Suavizado no dominio temporal entre bloques.
-  //     O defecto (SmoothingOff=0x0) non aplica suavizado.
+  // Opcións seleccionadas (baseadas na análise do código fonte de R2):
+  //
+  //   - PitchHighSpeed (defecto, 0x0): O pitch non cambia durante a nota,
+  //     non necesitamos HighConsistency (que engade CPU extra a ratio 1.0).
+  //
+  //   - TransientsSmooth: Desactiva os resets de fase nos transitorios.
+  //     Sen isto, StretchCalculator detecta transitorios (incluído o crossfade
+  //     no bucle) e forza phase resets que producen clics.
+  //
+  //   - PhaseIndependent: Desactiva o seguimento de fase laminar entre bins
+  //     (modifyChunk L763). O modo laminar (defecto) tenta manter relacións
+  //     de fase entre bins veciños, pero na transición do crossfade do bucle
+  //     esas relacións rompen, causando artefactos. PhaseIndependent procesa
+  //     cada bin independentemente, o que é máis robusto ante o crossfade.
+  //
+  //   - NON usar SmoothingOn: R2Stretcher.cpp L508-514 mostra que duplica
+  //     o tamaño da ventana FFT (aWindowSize * 2), o que incrementa a
+  //     latencia e "espalma" (smear) os transitorios, convertendo o crossfade
+  //     do bucle nun artefacto audible.
   //
   RubberBand::RubberBandStretcher::Options options =
       RubberBand::RubberBandStretcher::OptionProcessRealTime |
       RubberBand::RubberBandStretcher::OptionEngineFaster |
-      RubberBand::RubberBandStretcher::OptionPitchHighConsistency |
       RubberBand::RubberBandStretcher::OptionTransientsSmooth |
-      RubberBand::RubberBandStretcher::OptionSmoothingOn;
+      RubberBand::RubberBandStretcher::OptionPhaseIndependent;
 
   mStretcher = std::make_unique<RubberBand::RubberBandStretcher>(
       mFrecuenciaMostra, 1, options, 1.0, 1.0);

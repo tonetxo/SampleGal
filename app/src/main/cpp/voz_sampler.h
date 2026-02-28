@@ -151,7 +151,9 @@ private:
 
   // Fade-in inicial para evitar clics ao comezar TimeStretch
   int32_t mFadeInRestante{0};
-  static constexpr int32_t kFadeInDuracion = 256; // ~5ms a 48kHz
+  /// ~10ms a 48kHz: tempo suficiente para que RubberBand estabilice
+  /// o novo pitch scale tras cambiar de nota.
+  static constexpr int32_t kFadeInDuracion = 512;
 };
 
 } // namespace samplegal

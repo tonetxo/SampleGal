@@ -12,10 +12,11 @@ static constexpr float kPi = 3.14159265358979323846f;
 static constexpr int32_t kCrossfadeMinimo = 256;
 
 /// Crossfade mínimo cando TimeStretch está activo. RubberBand procesa
-/// por bloques e necesita transicións máis longas para evitar artefactos.
-/// 1024 mostras a 48kHz = ~21ms, suficiente para evitar descontinuidades de
-/// fase.
-static constexpr int32_t kCrossfadeMinimoTimeStretch = 1024;
+/// por bloques FFT (tamaño 2048 por defecto, incremento 256). O crossfade
+/// ten que abarcar múltiples ventanas de análise para evitar
+/// descontinuidades de fase nos puntos de bucle.
+/// 4096 mostras a 48kHz = ~85ms = ~16 hops de procesamento.
+static constexpr int32_t kCrossfadeMinimoTimeStretch = 4096;
 
 VozSampler::VozSampler() = default;
 
@@ -75,12 +76,20 @@ void VozSampler::activar(int nota, float velocidade, const float *datosMostra,
 
   // Configurar timestretch se está activo
   if (mTimeStretchActivo.load(std::memory_order_relaxed)) {
+    // Configurar a instancia de RubberBand se non existe aínda
     mTimeStretch.configurar(frecuenciaMostra);
-    // O RubberBand fará o pitch shift á pitch desexada (mIncremento)
-    // mentres preserva o tempo orixinal (timeRatio=1.0 xa definido no
-    // envoltorio)
     mTimeStretch.definirRate(static_cast<float>(mIncremento));
-    mTimeStretch.activar(true);
+
+    // CLAVE ANTI-CLIC: Só facemos un reset completo do stretcher na
+    // PRIMEIRA nota. Entre notas sucesivas, só cambiamos o pitch scale.
+    // O reset() de RubberBand borra os buffers internos provocando unha
+    // descontinuidade inmediata no audio = clic.
+    if (!mTimeStretch.estaActivo()) {
+      // Primeira vez: inicializar con padding completo
+      mTimeStretch.activar(true); // Reset único
+    }
+    // Para notas seguintes: mTimeStretch.definirRate() xa é suficiente
+    // (o pitch scale xa se actualizou arriba)
 
     // Inicializar fade-in para evitar clics iniciais
     mFadeInRestante = kFadeInDuracion;
@@ -88,9 +97,7 @@ void VozSampler::activar(int nota, float velocidade, const float *datosMostra,
     mHpZ1 = 0.0f;
     mHpInicializado = false;
 
-    // Pre-alocar buffers cunha soa alocación. Usamos resize() en lugar de
-    // reserve() para que .size() sexa o tamaño real e poidamos usar .data()
-    // en todo o rango. Nunca se chamará resize() de novo no fío de audio.
+    // Pre-alocar buffers cunha soa alocación.
     static constexpr size_t kTsBufferTamaño = 16384;
     if (mTsBufferEntrada.size() < kTsBufferTamaño)
       mTsBufferEntrada.resize(kTsBufferTamaño, 0.0f);
@@ -99,11 +106,6 @@ void VozSampler::activar(int nota, float velocidade, const float *datosMostra,
     mTsSaidaLonxitude = 0;
     mTsIndiceSaida = 0;
 
-    // Cando operamos con estiramiento profesional (RubberBand), xogamos ao
-    // revés: A taxa de lectura de VozSampler debe ser orixinal (1.0), para
-    // darlle as mostras puras orixinais respectando os bucles físicos, e
-    // deixamos que RubberBand as remostre (pitch shift) asíncronamente nos seus
-    // bloques internos.
     mIncremento = 1.0;
   } else {
     mTimeStretch.activar(false);

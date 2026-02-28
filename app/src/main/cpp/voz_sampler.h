@@ -138,6 +138,14 @@ private:
   std::vector<float> mTsBufferSaida; // buffer de saída procesado por RubberBand
   int32_t mTsIndiceSaida{
       0}; // índice de lectura no buffer de saída (evita erase)
+
+  // High-pass filter simple para eliminar DC offset e clics de baixa frecuencia
+  float mHpZ1{0.0f}; // estado do filtro (z^-1)
+  bool mHpInicializado{false};
+
+  // Fade-in inicial para evitar clics ao comezar TimeStretch
+  int32_t mFadeInRestante{0};
+  static constexpr int32_t kFadeInDuracion = 256; // ~5ms a 48kHz
 };
 
 } // namespace samplegal

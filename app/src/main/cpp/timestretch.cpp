@@ -80,6 +80,9 @@ void TimeStretch::reiniciar() {
   }
 
   mMostrasDescartar = static_cast<int32_t>(mStretcher->getStartDelay());
+  
+  // Manter activo despois do reset
+  mActivo = true;
 }
 
 int32_t TimeStretch::obterMostrasRequeridas() const {

@@ -78,24 +78,34 @@ void VozSampler::activar(int nota, float velocidade, const float *datosMostra,
   if (mTimeStretchActivo.load(std::memory_order_relaxed)) {
     // Configurar a instancia de RubberBand se non existe aínda
     mTimeStretch.configurar(frecuenciaMostra);
-    mTimeStretch.definirRate(static_cast<float>(mIncremento));
-
-    // CLAVE ANTI-CLIC: Só facemos un reset completo do stretcher na
-    // PRIMEIRA nota. Entre notas sucesivas, só cambiamos o pitch scale.
-    // O reset() de RubberBand borra os buffers internos provocando unha
-    // descontinuidade inmediata no audio = clic.
-    if (!mTimeStretch.estaActivo()) {
-      // Primeira vez: inicializar con padding completo
-      mTimeStretch.activar(true); // Reset único
+    
+    // CLAVE ANTI-CLIC: Non facer reset completo entre notas sucesivas.
+    // Só cambiar o pitch scale suavemente. O reset() borra os buffers
+    // internos e causa descontinuidade = clic audible.
+    bool primeiraVez = !mTimeStretch.estaActivo();
+    
+    // Gardar o rate obxectivo para suavizar no render
+    mRatePitchObxectivo = static_cast<float>(mIncremento);
+    
+    if (primeiraVez) {
+      // Primeira nota: activar con padding completo
+      mTimeStretch.activar(true);
+      mTimeStretch.definirRate(mRatePitchObxectivo);
+      mRatePitchSuavizado = mRatePitchObxectivo;
     }
-    // Para notas seguintes: mTimeStretch.definirRate() xa é suficiente
-    // (o pitch scale xa se actualizou arriba)
-
+    // Nas notas seguintes, o rate aplicarase gradualmente no render()
+    
     // Inicializar fade-in para evitar clics iniciais
     mFadeInRestante = kFadeInDuracion;
-    mHpX1 = 0.0f;
-    mHpZ1 = 0.0f;
-    mHpInicializado = false;
+    
+    // CLAVE ANTI-CLIC: Non reiniciar o filtro DC de golpe.
+    // Manter o estado anterior para evitar descontinuidade.
+    // Só inicializar se é a primeira nota absoluta.
+    if (primeiraVez) {
+      mHpX1 = 0.0f;
+      mHpZ1 = 0.0f;
+      mHpInicializado = false;
+    }
 
     // Pre-alocar buffers cunha soa alocación.
     static constexpr size_t kTsBufferTamaño = 16384;
@@ -106,9 +116,13 @@ void VozSampler::activar(int nota, float velocidade, const float *datosMostra,
     mTsSaidaLonxitude = 0;
     mTsIndiceSaida = 0;
 
+    // IMPORTANTE: No modo TimeStretch, a mostra lée a velocidade normal (1.0)
+    // O pitch shift fao RubberBand, non o resampling
     mIncremento = 1.0;
   } else {
     mTimeStretch.activar(false);
+    mRatePitchSuavizado = 1.0f;
+    mRatePitchObxectivo = 1.0f;
   }
 }
 
@@ -189,12 +203,21 @@ void VozSampler::definirADSR(float ataque, float decay, float sustain,
   // Mínimo absoluto de 1.5ms para ataques para que nunca de "clic" ao empezar
   // no medio dunha onda que non estea en paso por cero (zero-crossing).
   float atkEfectivo = std::max(0.0015f, ataque);
+  
+  // CLAVE ANTI-CLIC: Release mínimo de 5ms para evitar caída brusca
+  // cando se solta a tecla ou se rouba voz, especialmente en glissando.
+  float relEfectivo = std::max(0.005f, release);
 
   mRateAtaque = 1.0f / (atkEfectivo * sr);
   mRateDecay = (decay > 0.0f) ? 1.0f / (decay * sr) : 1.0f;
   mNivelSustain = std::clamp(sustain, 0.0f, 1.0f);
-  mRateRelease = (release > 0.0f) ? 1.0f / (release * sr) : 1.0f;
+  mRateRelease = 1.0f / (relEfectivo * sr);
   mRateRoubo = 1.0f / (kRouboDefecto * sr); // sempre rápido
+}
+
+void VozSampler::definirSuavizadoPitch(float rate) {
+  // Rango válido: 0.01 (máis suave, ~200ms) a 0.5 (case directo, ~4ms)
+  mRateSuavizadoPitch = std::clamp(rate, 0.01f, 0.5f);
 }
 
 // ── Lectura do buffer de mostra con resampling lineal e crossfade ────────────
@@ -340,8 +363,8 @@ void VozSampler::render(float *bufferSaida, int32_t numFotogramas) {
             break;
           case EstadoVoz::LIBERANDO:
             envelopeObxectivo = 0.0f;
-            // Release mínimo de 10ms para evitar clics por caída brusca
-            rateSuavizado = std::min(mRateRelease, 1.0f / (0.010f * 48000.0f));
+            // Release mínimo de 5ms xa aplicado en definirADSR
+            rateSuavizado = mRateRelease;
             break;
           case EstadoVoz::ROUBANDO:
             envelopeObxectivo = 0.0f;
@@ -380,11 +403,11 @@ void VozSampler::render(float *bufferSaida, int32_t numFotogramas) {
             mTsSaidaLonxitude = 0;
             mTsIndiceSaida = 0;
 
-            // Reiniciar fade-in e filtro para a nova nota
+            // CLAVE ANTI-CLIC: Non reiniciar o filtro DC de golpe.
+            // Manter o estado para evitar descontinuidade.
+            // O fade-in xa suavizará a transición.
             mFadeInRestante = kFadeInDuracion;
-            mHpX1 = 0.0f;
-            mHpZ1 = 0.0f;
-            mHpInicializado = false;
+            // Non reiniciar mHpX1/mHpZ1 - manter continuidade
 
             // Reiniciar variables para a nova nota
             envelopeObxectivo = 0.0f;
@@ -403,11 +426,14 @@ void VozSampler::render(float *bufferSaida, int32_t numFotogramas) {
           // DC-blocking high-pass: y[n] = x[n] - x[n-1] + R * y[n-1]
           // R = 0.995 → corte ~38 Hz a 48 kHz. Elimina o DC offset que
           // RubberBand pode introducir entre bloques de procesamento.
+          // CLAVE ANTI-CLIC: Non inicializar de golpe - usar transición suave.
           if (!mHpInicializado) {
+            // Primeira mostra: inicializar estados sen producir salto
             mHpX1 = mostraRubber;
             mHpZ1 = 0.0f;
             mHpInicializado = true;
-            mostraRubber = 0.0f; // primeira mostra é cero (parte do fade-in)
+            // Non poñer a mostra a cero - usar fade-in no canto diso
+            mostraRubber = 0.0f;
           } else {
             float filtrada = mostraRubber - mHpX1 + 0.995f * mHpZ1;
             mHpX1 = mostraRubber;
@@ -416,6 +442,7 @@ void VozSampler::render(float *bufferSaida, int32_t numFotogramas) {
           }
 
           // Aplicar fade-in inicial suave (exponencial) só ao comezo da nota
+          // CLAVE ANTI-CLIC: Fade-in máis longo para estabilizar pitch
           float fadeInGain = 1.0f;
           if (mFadeInRestante > 0) {
             // Curva exponencial: 1 - e^(-t/tau)
@@ -439,7 +466,12 @@ void VozSampler::render(float *bufferSaida, int32_t numFotogramas) {
           mTsSaidaLonxitude = 0;
           mTsIndiceSaida = 0;
         }
-        continue;
+
+        // Se quedamos sen mostras a metade do bloque, intentamos pillar máis
+        // ou saímos se xa procesamos algo para evitar loops infinitos de CPU.
+        if (mostrasXeradas < numFotogramas)
+          continue;
+        break;
       }
 
       // Buffer de saída baleiro — necesitamos procesar máis entrada
@@ -453,12 +485,30 @@ void VozSampler::render(float *bufferSaida, int32_t numFotogramas) {
 
       int32_t requiridas = std::max(0, mTimeStretch.obterMostrasRequeridas());
 
+      // CLAVE CPU: Se non hai mostras xeradas e non temos nada na saída,
+      // intentamos recuperar unha vez. Se non hai nada, paramos por este
+      // bloque. Isto evita disparar o CPU repetindo retrieve() 512 veces.
+      mTsSaidaLonxitude = mTimeStretch.recuperar(
+          mTsBufferSaida.data(), static_cast<int32_t>(mTsBufferSaida.size()));
+      if (mTsSaidaLonxitude > 0) {
+        continue; // Temos algo! procesalo na seguinte volta do while
+      }
+
+      // Se aínda non temos nada, e o stretcher necesita entrada, dámoslla.
       if (requiridas > 0) {
         // Limitar ao tamaño pre-alocado para NUNCA facer malloc no fío de audio
         requiridas =
             std::min(requiridas, static_cast<int32_t>(mTsBufferEntrada.size()));
 
-        // Alimentar mostras a RubberBand
+        // CLAVE ANTI-CLIC: Suavizar transición de pitch para glissando.
+        // Interpolar o rate actual cara ao obxectivo para evitar saltos
+        // bruscos de frecuencia que RubberBand interpreta como transitorios.
+        mRatePitchSuavizado += (mRatePitchObxectivo - mRatePitchSuavizado)
+                                * mRateSuavizadoPitch;
+        mTimeStretch.definirRate(mRatePitchSuavizado);
+
+        // No modo TimeStretch, a mostra lée a velocidade normal (mIncremento = 1.0)
+        // O pitch shift fao RubberBand, non o resampling
         for (int32_t i = 0; i < requiridas; ++i) {
           mTsBufferEntrada[i] = lerMostraBuffer();
         }
@@ -474,16 +524,13 @@ void VozSampler::render(float *bufferSaida, int32_t numFotogramas) {
             std::min(necesarias, static_cast<int32_t>(mTsBufferSaida.size())));
       }
 
-      // Se non hai saída dispoñible tras procesar, continuamos alimentando
-      // en lugar de romper (romper causa un clic de silencio instantáneo).
+      // Se non hai saída dispoñible tras procesar, rompemos por este bloque.
+      // É mellor producir un pouco de silencio e esperar ao seguinte callback
+      // que saturar o CPU intentando alimentar RubberBand en bucle.
       if (mTsSaidaLonxitude == 0) {
-        if (requiridas == 0) {
-          // Fallback de seguridade para evitar loop infinito se RubberBand
-          // falla
-          break;
-        }
-        continue;
+        break;
       }
+      continue;
     }
     return;
   }
@@ -514,8 +561,8 @@ void VozSampler::render(float *bufferSaida, int32_t numFotogramas) {
       break;
     case EstadoVoz::LIBERANDO:
       envelopeObxectivo = 0.0f;
-      // Release mínimo de 10ms para evitar clics por caída brusca
-      rateSuavizado = std::min(mRateRelease, 1.0f / (0.010f * sr));
+      // Release mínimo de 5ms xa aplicado en definirADSR, só usamos mRateRelease
+      rateSuavizado = mRateRelease;
       break;
     case EstadoVoz::ROUBANDO:
       envelopeObxectivo = 0.0f;

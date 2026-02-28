@@ -55,13 +55,16 @@ fun PantallaSampler(
     var adsrDecay     by remember { mutableStateOf(com.samplegal.utils.PersistenciaEstado.recuperarDecay(contexto)) }
     var adsrSustain   by remember { mutableStateOf(com.samplegal.utils.PersistenciaEstado.recuperarSustain(contexto)) }
     var adsrRelease   by remember { mutableStateOf(com.samplegal.utils.PersistenciaEstado.recuperarRelease(contexto)) }
+    var suavizadoPitch by remember { mutableStateOf(com.samplegal.utils.PersistenciaEstado.recuperarSuavizadoPitch(contexto)) }
     val hasFileLoaded = datosMostra != null
 
     // ── Recuperación de estado ao iniciar/volver (Fix desaparición onda) ──
+    // NOTA: O motor iníciase pero o botón de power permanece en OFF ata que
+    // o usuario o active manualmente.
     LaunchedEffect(Unit) {
         val inicializadoActual = MotorAudioNativo.estaInicializado()
         if (inicializadoActual) {
-            motorActivo = true
+            // Motor xa estaba inicializado, só recuperar a mostra se existe
             val mostraExistente = MotorAudioNativo.obterDatosMostra()
             if (mostraExistente != null && mostraExistente.isNotEmpty()) {
                 datosMostra = mostraExistente
@@ -73,10 +76,11 @@ fun PantallaSampler(
                 }
             }
         } else {
+            // Motor non inicializado, recuperar mostra gardada se existe
             val mostraGarda = com.samplegal.utils.PersistenciaEstado.recuperarPCM(contexto)
             if (mostraGarda != null) {
                 MotorAudioNativo.inicializar()
-                motorActivo = true
+                // Non activar o motor automaticamente
                 MotorAudioNativo.cargarMostraPCM(mostraGarda)
                 datosMostra = mostraGarda
             }
@@ -84,10 +88,11 @@ fun PantallaSampler(
     }
 
     // ── Gardar parámetros ao cambiar ──
-    LaunchedEffect(adsrAtaque, adsrDecay, adsrSustain, adsrRelease, inicioBucle, finBucle, crossfade, soLoop, timestretch) {
+    LaunchedEffect(adsrAtaque, adsrDecay, adsrSustain, adsrRelease, inicioBucle, finBucle, crossfade, soLoop, timestretch, suavizadoPitch) {
         com.samplegal.utils.PersistenciaEstado.gardarParametros(
             contexto, adsrAtaque, adsrDecay, adsrSustain, adsrRelease,
-            inicioBucle, finBucle, crossfade, if (soLoop) 1 else 0, timestretch
+            inicioBucle, finBucle, crossfade, if (soLoop) 1 else 0, timestretch,
+            suavizadoPitch
         )
     }
 
@@ -99,6 +104,7 @@ fun PantallaSampler(
             MotorAudioNativo.definirModoBucle(if (soLoop) 1 else 0)
             MotorAudioNativo.activarTimeStretch(timestretch)
             MotorAudioNativo.definirADSR(adsrAtaque, adsrDecay, adsrSustain, adsrRelease)
+            MotorAudioNativo.definirSuavizadoPitch(suavizadoPitch)
         }
         
         while (motorActivo) {
@@ -255,6 +261,87 @@ fun PantallaSampler(
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp, vertical = 4.dp)
         )
+
+        // ── 3c. Suavizado de Pitch (Glissando) ───────────────────────────────
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 4.dp)
+                .background(FondoSecundario, RoundedCornerShape(6.dp))
+                .border(1.dp, BordoSutil, RoundedCornerShape(6.dp))
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // ── Pitch Glide slider ──
+            // NOTA: O slider vai de 0% (sen efecto, rate=0.5) a 100% (máximo suave, rate=0.01)
+            // Invertimos o valor para que teña sentido na UI
+            val glideValueDisplay = 1f - (suavizadoPitch - 0.01f) / 0.49f
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text  = "PITCH GLIDE  ${(glideValueDisplay * 100).toInt()}%",
+                    color = AcentoPrimario,
+                    style = TipografiaApp.labelMedium
+                )
+                Slider(
+                    value         = suavizadoPitch,
+                    onValueChange = {
+                        suavizadoPitch = it
+                        MotorAudioNativo.definirSuavizadoPitch(it)
+                    },
+                    valueRange = 0.01f..0.5f,
+                    colors     = SliderDefaults.colors(
+                        thumbColor            = AcentoPrimario,
+                        activeTrackColor      = AcentoPrimario,
+                        inactiveTrackColor    = BordoSutil
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            // ── Espazo para futuros switches (2 botóns) ──
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text  = "FX1",
+                    color = TextoSecundario,
+                    style = TipografiaApp.labelMedium
+                )
+                Switch(
+                    checked         = false,
+                    onCheckedChange = { },
+                    enabled         = false,
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor    = TextoSecundario,
+                        checkedTrackColor    = BordoSutil,
+                        uncheckedThumbColor  = TextoSecundario,
+                        uncheckedTrackColor  = BordoSutil
+                    )
+                )
+            }
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text  = "FX2",
+                    color = TextoSecundario,
+                    style = TipografiaApp.labelMedium
+                )
+                Switch(
+                    checked         = false,
+                    onCheckedChange = { },
+                    enabled         = false,
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor    = TextoSecundario,
+                        checkedTrackColor    = BordoSutil,
+                        uncheckedThumbColor  = TextoSecundario,
+                        uncheckedTrackColor  = BordoSutil
+                    )
+                )
+            }
+        }
 
         // ── 4. Controis de bucle ──────────────────────────────────────────────
         Row(

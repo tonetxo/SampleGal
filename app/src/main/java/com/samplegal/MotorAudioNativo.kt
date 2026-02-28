@@ -83,6 +83,12 @@ object MotorAudioNativo {
      */
     external fun definirADSR(ataque: Float, decay: Float, sustain: Float, release: Float)
 
+    /**
+     * Define o suavizado de pitch para glissando (só modo TimeStretch).
+     * @param rate  cantidade de suavizado (0.01 = máis suave, 0.5 = máis directo)
+     */
+    external fun definirSuavizadoPitch(rate: Float)
+
     // ── Ficheiros ─────────────────────────────────────────────────────────────
 
     /** Carga un ficheiro de audio (WAV/OGG) como mostra activa */

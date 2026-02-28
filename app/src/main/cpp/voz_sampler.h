@@ -73,6 +73,10 @@ public:
   /// Define parámetros ADSR (tempos en segundos, sustain 0.0-1.0)
   void definirADSR(float ataque, float decay, float sustain, float release);
 
+  /// Define o suavizado de pitch para glissando (0.01 - 0.5)
+  void definirSuavizadoPitch(float rate);
+  float obterSuavizadoPitch() const { return mRateSuavizadoPitch; }
+
 private:
   // Converte nota MIDI a frecuencia en Hz
   static float notaAFrecuencia(int nota);
@@ -151,9 +155,15 @@ private:
 
   // Fade-in inicial para evitar clics ao comezar TimeStretch
   int32_t mFadeInRestante{0};
-  /// ~10ms a 48kHz: tempo suficiente para que RubberBand estabilice
-  /// o novo pitch scale tras cambiar de nota.
-  static constexpr int32_t kFadeInDuracion = 512;
+  /// ~20ms a 48kHz: tempo suficiente para que RubberBand estabilice
+  /// o novo pitch scale tras cambiar de nota, especialmente con
+  /// ADSR rápido e glissando.
+  static constexpr int32_t kFadeInDuracion = 1024;
+
+  // Pitch shift suavizado para glissando (só modo TimeStretch)
+  float mRatePitchSuavizado{1.0f};
+  float mRatePitchObxectivo{1.0f};
+  float mRateSuavizadoPitch{0.02f}; // 0.01 = máis suave, 0.1 = máis directo
 };
 
 } // namespace samplegal

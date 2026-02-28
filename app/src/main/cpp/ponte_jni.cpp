@@ -161,6 +161,12 @@ JNIEXPORT void JNICALL Java_com_samplegal_MotorAudioNativo_definirADSR(
     gMotor->definirADSR(ataque, decay, sustain, release);
 }
 
+JNIEXPORT void JNICALL Java_com_samplegal_MotorAudioNativo_definirSuavizadoPitch(
+    JNIEnv * /*env*/, jobject /*obj*/, jfloat rate) {
+  if (gMotor)
+    gMotor->definirSuavizadoPitch(rate);
+}
+
 // ── Ficheiros
 // ─────────────────────────────────────────────────────────────────
 

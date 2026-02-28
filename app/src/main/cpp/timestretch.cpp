@@ -71,35 +71,41 @@ void TimeStretch::reiniciar() {
 
   mStretcher->reset();
 
-  // ── Padding e compensación de latencia ────────────────────────────
-  // A documentación de RubberBand di:
-  //   "Most applications using RealTime mode should solve this by
-  //    calling getPreferredStartPad() and supplying the returned
-  //    number of (silent) samples at the start of their input...
-  //    and then also calling getStartDelay() and trimming the
-  //    returned number of samples from the start of their output."
-  //
-  // Sen isto, as primeiras mostras de saída saen atenuadas / corrompidas,
-  // causando un efecto de "disco antigo" ou pérdida de frecuencias altas.
+  // ── Padding e compensación de latencia automática ──────────────────
+  // CLAVE ANTI-CLIC: Alimentamos RubberBand con silencio e recuperamos
+  // as mostras de atraso (latency) de forma inmediata. Isto asegura que
+  // a primeira mostra real que enviemos despois dende o render() saia
+  // sen ser descartada nin producir "swish".
+  size_t padding = mStretcher->getPreferredStartPad();
+  size_t delay = mStretcher->getStartDelay();
 
-  // Pre-alocar buffer de "lixo" (só na primeira chamada; en sucesivas
-  // invocacións desde o fío de audio, xa está listo)
   if (mScratchBuffer.empty()) {
     mScratchBuffer.assign(4096, 0.0f);
   }
 
-  size_t padding = mStretcher->getPreferredStartPad();
+  // Alimentar silencio
   if (padding > 0) {
-    // Limitar ao tamaño do scratch buffer para non alocar no fío de audio
-    padding = std::min(padding, mScratchBuffer.size());
-    std::fill(mScratchBuffer.begin(), mScratchBuffer.begin() + padding, 0.0f);
+    size_t batch = std::min(padding, mScratchBuffer.size());
+    std::fill(mScratchBuffer.begin(), mScratchBuffer.begin() + batch, 0.0f);
     const float *punteiros[1] = {mScratchBuffer.data()};
-    mStretcher->process(punteiros, padding, false);
+    mStretcher->process(punteiros, batch, false);
   }
 
-  mMostrasDescartar = static_cast<int32_t>(mStretcher->getStartDelay());
+  // Recuperar e descartar o delay de forma inmediata para "quecer" o motor
+  if (delay > 0) {
+    size_t recuperadasTotal = 0;
+    while (recuperadasTotal < delay) {
+      float *saidaPunteiros[1] = {mScratchBuffer.data()};
+      size_t bits = std::min(delay - recuperadasTotal, mScratchBuffer.size());
+      size_t n = mStretcher->retrieve(saidaPunteiros, bits);
+      if (n == 0)
+        break; // Non hai máis por agora
+      recuperadasTotal += n;
+    }
+  }
 
-  // Manter activo despois do reset
+  // Despois de "quecer" o motor, o atraso residual debe ser cero ou mínimo
+  mMostrasDescartar = 0;
   mActivo = true;
 }
 

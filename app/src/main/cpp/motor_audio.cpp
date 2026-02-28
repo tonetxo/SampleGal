@@ -382,6 +382,13 @@ void MotorAudio::definirADSR(float ataque, float decay, float sustain,
     voz.definirADSR(ataque, decay, sustain, release);
   }
 }
+
+void MotorAudio::definirSuavizadoPitch(float rate) {
+  for (auto &voz : mVoces) {
+    voz.definirSuavizadoPitch(rate);
+  }
+}
+
 // ── Carga de mostras
 // ──────────────────────────────────────────────────────────
 

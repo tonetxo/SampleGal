@@ -61,7 +61,7 @@ object PersistenciaEstado {
         context: Context,
         ataque: Float, decay: Float, sustain: Float, release: Float,
         inicioBucle: Float, finBucle: Float, crossfade: Float,
-        modoBucle: Int, timestretch: Boolean
+        modoBucle: Int, timestretch: Boolean, suavizadoPitch: Float
     ) {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         prefs.edit().apply {
@@ -74,6 +74,7 @@ object PersistenciaEstado {
             putFloat("crossfade", crossfade)
             putInt("modoBucle", modoBucle)
             putBoolean("timestretch", timestretch)
+            putFloat("suavizadoPitch", suavizadoPitch)
             apply()
         }
     }
@@ -87,4 +88,5 @@ object PersistenciaEstado {
     fun recuperarCrossfade(context: Context) = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getFloat("crossfade", 0.0f)
     fun recuperarModoBucle(context: Context) = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getInt("modoBucle", 0)
     fun recuperarTimestretch(context: Context) = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getBoolean("timestretch", false)
+    fun recuperarSuavizadoPitch(context: Context) = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getFloat("suavizadoPitch", 0.5f)
 }

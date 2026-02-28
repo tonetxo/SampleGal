@@ -113,6 +113,9 @@ public:
   /// Define parámetros ADSR para todas as voces (tempos en segundos)
   void definirADSR(float ataque, float decay, float sustain, float release);
 
+  /// Define o suavizado de pitch para glissando (0.01 - 0.5)
+  void definirSuavizadoPitch(float rate);
+
   // ── Carga de mostras ──────────────────────────────────────────────────────
 
   /// Carga un ficheiro WAV/OGG na mostra compartida

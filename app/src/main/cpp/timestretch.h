@@ -12,7 +12,7 @@ class RubberBandStretcher;
 namespace samplegal {
 
 /**
- * TimeStretch: Wrap do procesador profesional RubberBand (R3 / Finer engine).
+ * TimeStretch: Wrap do procesador profesional RubberBand (R2 / Faster engine).
  *
  * Permite estirar ou comprimir audio no dominio temporal sen alterar o pitch,
  * conservando os transitorios e con bloqueo de fase de calidade profesional.
@@ -20,6 +20,10 @@ namespace samplegal {
  * IMPORTANTE: En modo real-time, RubberBand require:
  * 1. Alimentar getPreferredStartPad() mostras de silencio ao inicio
  * 2. Descartar getStartDelay() mostras da saída (latencia interna)
+ *
+ * NOTA: Todos os métodos escriben nun buffer proporcionado polo chamador
+ * (punteiro + capacidade) para evitar calquera alocación de memoria no fío de
+ * audio.
  */
 class TimeStretch {
 public:
@@ -52,20 +56,27 @@ public:
 
   /**
    * Procesa un bloque de mostras mono mediante RubberBand.
+   * Escribe as mostras producidas no buffer fornecido polo chamador.
+   *
    * @param entrada            Punteiro ás mostras orixinais
    * @param numMostrasEntrada  Cantas mostras se lle pasan a procesar
-   * @param saida              Vector onde se engaden as mostras producidas polo
-   * stretcher
-   * @param mostrasDesexadas   (non usado actualmente; recupéranse todas as
-   * dispoñibles)
+   * @param bufferSaida        Buffer pre-alocado do chamador onde se escriben
+   *                           as mostras producidas
+   * @param capacidadeSaida    Número máximo de mostras que caben no buffer
+   * @return                   Número de mostras efectivamente escritas en
+   *                           bufferSaida
    */
-  void procesar(const float *entrada, int32_t numMostrasEntrada,
-                std::vector<float> &saida, int32_t mostrasDesexadas);
+  int32_t procesar(const float *entrada, int32_t numMostrasEntrada,
+                   float *bufferSaida, int32_t capacidadeSaida);
 
   /**
    * Recupera mostras xa procesadas sen alimentar novas entradas.
+   *
+   * @param bufferSaida   Buffer pre-alocado do chamador
+   * @param maxMostras    Capacidade do buffer
+   * @return              Número de mostras efectivamente escritas
    */
-  int32_t recuperar(std::vector<float> &saida, int32_t maxMostras);
+  int32_t recuperar(float *bufferSaida, int32_t maxMostras);
 
 private:
   bool mActivo{false};
@@ -80,6 +91,10 @@ private:
   /// Buffer pre-alocado para descartar latencia sen facer mallocs no fío de
   /// audio
   std::vector<float> mScratchBuffer;
+
+  /// Descarta mostras de latencia do stretcher (factor común de procesar e
+  /// recuperar)
+  void descartarLatencia(int &recuperables);
 };
 
 } // namespace samplegal

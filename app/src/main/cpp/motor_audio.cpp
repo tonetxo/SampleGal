@@ -216,36 +216,40 @@ void MotorAudio::procesarNotaActivada(int nota) {
   int notaTransposta = nota + static_cast<int>(ton);
   notaTransposta = std::clamp(notaTransposta, 0, 127);
 
+  double posicionInicial = 0.0;
+  size_t bi = 0;
+  size_t bf = 0;
+  int32_t cf = 0;
+
+  if (!mDatosMostra.empty()) {
+    bi = static_cast<size_t>(mInicioBucleNorm.load() * mDatosMostra.size());
+    bf = static_cast<size_t>(mFinBucleNorm.load() * mDatosMostra.size());
+    size_t lonBucle = (bf > bi) ? (bf - bi) : 0;
+    cf = static_cast<int32_t>(mCrossfadeNorm.load() * lonBucle);
+
+    // Modo só loop: iniciar reprodución no punto de inicio do bucle
+    if (mModoBucle.load() == 1) {
+      posicionInicial = static_cast<double>(bi);
+    }
+  }
+
   // Se a voz estaba libre, activala; se non, roubala suavemente
   if (!vozSeleccionada->estaActiva()) {
     vozSeleccionada->activar(notaTransposta, intensidade,
                              mDatosMostra.empty() ? nullptr
                                                   : mDatosMostra.data(),
-                             mDatosMostra.size(), kFrecuenciaMostra);
+                             mDatosMostra.size(), kFrecuenciaMostra, posicionInicial);
   } else {
     vozSeleccionada->roubar(notaTransposta, intensidade,
                             mDatosMostra.empty() ? nullptr
                                                  : mDatosMostra.data(),
-                            mDatosMostra.size(), kFrecuenciaMostra);
+                            mDatosMostra.size(), kFrecuenciaMostra, posicionInicial);
   }
 
   // Aplicar puntos de bucle e crossfade do usuario (persistentes)
   if (!mDatosMostra.empty()) {
-    size_t bi =
-        static_cast<size_t>(mInicioBucleNorm.load() * mDatosMostra.size());
-    size_t bf = static_cast<size_t>(mFinBucleNorm.load() * mDatosMostra.size());
     vozSeleccionada->definirPuntosBucle(bi, bf);
-
-    // Crossfade: porcentaxe da lonxitude do bucle
-    size_t lonBucle = (bf > bi) ? (bf - bi) : 0;
-    int32_t cf = static_cast<int32_t>(mCrossfadeNorm.load() * lonBucle);
     vozSeleccionada->definirCrossfade(cf);
-
-    // Modo só loop: iniciar reprodución no punto de inicio do bucle
-    if (mModoBucle.load() == 1) {
-      vozSeleccionada->definirPosicionInicial(static_cast<double>(bi));
-    }
-
     // TimeStretch: activar se corresponde
     vozSeleccionada->activarTimeStretch(mTimeStretchActivo.load());
   }

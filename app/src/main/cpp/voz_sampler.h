@@ -24,13 +24,15 @@ class VozSampler {
 public:
   VozSampler();
 
-  /// Activa a voz para a nota MIDI dada co volume indicado
+  /// Activa a voz para a nota MIDI dada co volume indicado e posición inicial
   void activar(int nota, float velocidade, const float *datosMostra,
-               size_t lonxitudeMostra, int32_t frecuenciaMostra);
+               size_t lonxitudeMostra, int32_t frecuenciaMostra,
+               double posicionInicial);
 
   /// Roubar esta voz suavemente: fade-out rápido e reactivar coa nota pendente
   void roubar(int nota, float velocidade, const float *datosMostra,
-              size_t lonxitudeMostra, int32_t frecuenciaMostra);
+              size_t lonxitudeMostra, int32_t frecuenciaMostra,
+              double posicionInicial);
 
   /// Inicia a fase de liberación (ADSR)
   void liberarNota();
@@ -121,7 +123,7 @@ private:
   static constexpr float kDecayDefecto = 0.050f;   // 50ms
   static constexpr float kSustainDefecto = 0.8f;   // 80%
   static constexpr float kReleaseDefecto = 0.015f; // 15ms
-  static constexpr float kRouboDefecto = 0.002f;   // 2ms (fade-out moi rápido)
+  static constexpr float kRouboDefecto = 0.010f;   // 10ms (suave anti-clic)
 
   // Datos pendentes para voice-stealing suave
   int mNotaPendente{-1};
@@ -129,18 +131,22 @@ private:
   const float *mDatosMostraPendente{nullptr};
   size_t mLonxitudeMostraPendente{0};
   int32_t mFrecuenciaMostraPendente{48000};
+  double mPosicionPendente{0.0};
 
   // TimeStretch WSOLA para pitch shift con preservación de duración
   TimeStretch mTimeStretch;
-  bool mTimeStretchActivo{false};
+  std::atomic<bool> mTimeStretchActivo{false};
+  std::vector<float> mTsBufferEntrada; // buffer temporal de entrada para
+                                       // RubberBand (pre-alocado)
   std::vector<float>
-      mTsBufferEntrada; // buffer temporal de entrada para RubberBand
-  std::vector<float> mTsBufferSaida; // buffer de saída procesado por RubberBand
-  int32_t mTsIndiceSaida{
-      0}; // índice de lectura no buffer de saída (evita erase)
+      mTsBufferSaida; // buffer de saída procesado por RubberBand (pre-alocado)
+  int32_t mTsIndiceSaida{0};    // índice de lectura no buffer de saída
+  int32_t mTsSaidaLonxitude{0}; // número de mostras válidas no buffer de saída
 
-  // High-pass filter simple para eliminar DC offset e clics de baixa frecuencia
-  float mHpZ1{0.0f}; // estado do filtro (z^-1)
+  // High-pass filter (DC blocker) para eliminar DC offset de RubberBand
+  // y[n] = x[n] - x[n-1] + R * y[n-1],  R = 0.995 → corte ~38 Hz a 48 kHz
+  float mHpX1{0.0f}; // entrada anterior (x[n-1])
+  float mHpZ1{0.0f}; // saída anterior (y[n-1])
   bool mHpInicializado{false};
 
   // Fade-in inicial para evitar clics ao comezar TimeStretch

@@ -19,14 +19,23 @@ void TimeStretch::configurar(int32_t frecuenciaMostra) {
   //
   // NOTA: Cambiamos ao motor R2 (Faster) porque R3 é demasiado pesado
   // para o fío de audio deste hardware, causando clics de CPU.
-  // Mantemos o resto de optimizacións de memoria e padding.
+  //
+  // Opcións seleccionadas:
+  //   - OptionPitchHighConsistency: Consistencia de pitch sen descontinuidades
+  //     cando o pitch ratio cambia. NON combinar con OptionPitchHighQuality
+  //     (son mutuamente exclusivas no mesmo grupo de flags).
+  //   - OptionTransientsSmooth: Non reiniciar fases nos transitorios.
+  //     O modo Crisp (defecto) pode causar "interruptions in stable sounds"
+  //     segundo a documentación de RubberBand, o que provoca clics.
+  //   - OptionSmoothingOn: Suavizado no dominio temporal entre bloques.
+  //     O defecto (SmoothingOff=0x0) non aplica suavizado.
   //
   RubberBand::RubberBandStretcher::Options options =
       RubberBand::RubberBandStretcher::OptionProcessRealTime |
       RubberBand::RubberBandStretcher::OptionEngineFaster |
-      RubberBand::RubberBandStretcher::OptionPitchHighQuality |
       RubberBand::RubberBandStretcher::OptionPitchHighConsistency |
-      RubberBand::RubberBandStretcher::OptionSmoothingOff;
+      RubberBand::RubberBandStretcher::OptionTransientsSmooth |
+      RubberBand::RubberBandStretcher::OptionSmoothingOn;
 
   mStretcher = std::make_unique<RubberBand::RubberBandStretcher>(
       mFrecuenciaMostra, 1, options, 1.0, 1.0);
@@ -80,7 +89,7 @@ void TimeStretch::reiniciar() {
   }
 
   mMostrasDescartar = static_cast<int32_t>(mStretcher->getStartDelay());
-  
+
   // Manter activo despois do reset
   mActivo = true;
 }
@@ -99,11 +108,29 @@ int32_t TimeStretch::disponibles() const {
   return 0;
 }
 
-void TimeStretch::procesar(const float *entrada, int32_t numMostrasEntrada,
-                           std::vector<float> &saida,
-                           int32_t /*mostrasDesexadas*/) {
-  if (!mActivo || !mStretcher) {
+// ── Helper: descartar mostras de latencia do stretcher ──────────────────────
+void TimeStretch::descartarLatencia(int &recuperables) {
+  if (mMostrasDescartar <= 0)
     return;
+
+  int aDescartar = std::min(mMostrasDescartar, recuperables);
+  int procesadas = 0;
+  while (procesadas < aDescartar) {
+    int chunk = std::min(aDescartar - procesadas, (int)mScratchBuffer.size());
+    float *punteirosLixo[1] = {mScratchBuffer.data()};
+    mStretcher->retrieve(punteirosLixo, chunk);
+    procesadas += chunk;
+  }
+  mMostrasDescartar -= aDescartar;
+  recuperables -= aDescartar;
+}
+
+// ── Procesar entrada e escribir saída no buffer do chamador ─────────────────
+
+int32_t TimeStretch::procesar(const float *entrada, int32_t numMostrasEntrada,
+                              float *bufferSaida, int32_t capacidadeSaida) {
+  if (!mActivo || !mStretcher) {
+    return 0;
   }
 
   // Alimentar entrada a RubberBand (só se hai datos reais)
@@ -115,35 +142,26 @@ void TimeStretch::procesar(const float *entrada, int32_t numMostrasEntrada,
   // Recuperar TODAS as mostras dispoñibles
   int recuperables = mStretcher->available();
   if (recuperables <= 0)
-    return;
+    return 0;
 
-  // Se aínda estamos descartando a latencia inicial, consumimos sen engadir á
-  // saída
-  if (mMostrasDescartar > 0) {
-    int aDescartar = std::min(mMostrasDescartar, recuperables);
-    int procesadas = 0;
-    while (procesadas < aDescartar) {
-      int chunk = std::min(aDescartar - procesadas, (int)mScratchBuffer.size());
-      float *punteirosLixo[1] = {mScratchBuffer.data()};
-      mStretcher->retrieve(punteirosLixo, chunk);
-      procesadas += chunk;
-    }
-    mMostrasDescartar -= aDescartar;
-    recuperables -= aDescartar;
-    if (recuperables <= 0)
-      return;
-  }
+  // Descartar latencia inicial
+  descartarLatencia(recuperables);
+  if (recuperables <= 0)
+    return 0;
 
-  // NOTA: O vector 'saida' DEBE ter capacidade abondo (reserve)
-  // feita polo chamador (VozSampler) para evitar mallocs aquí.
-  size_t inicio = saida.size();
-  saida.resize(inicio + recuperables);
+  // Escribir directamente no buffer do chamador, limitado pola capacidade
+  int32_t aEscribir = std::min(recuperables, capacidadeSaida);
+  if (aEscribir <= 0)
+    return 0;
 
-  float *punterosSaida[1] = {saida.data() + inicio};
-  mStretcher->retrieve(punterosSaida, recuperables);
+  float *punterosSaida[1] = {bufferSaida};
+  mStretcher->retrieve(punterosSaida, aEscribir);
+  return aEscribir;
 }
 
-int32_t TimeStretch::recuperar(std::vector<float> &saida, int32_t maxMostras) {
+// ── Recuperar mostras xa procesadas sen alimentar novas entradas ─────────────
+
+int32_t TimeStretch::recuperar(float *bufferSaida, int32_t maxMostras) {
   if (!mActivo || !mStretcher) {
     return 0;
   }
@@ -153,26 +171,15 @@ int32_t TimeStretch::recuperar(std::vector<float> &saida, int32_t maxMostras) {
     return 0;
 
   // Descartar latencia se aínda queda
-  if (mMostrasDescartar > 0) {
-    int aDescartar = std::min(mMostrasDescartar, recuperables);
-    int procesadas = 0;
-    while (procesadas < aDescartar) {
-      int chunk = std::min(aDescartar - procesadas, (int)mScratchBuffer.size());
-      float *punteirosLixo[1] = {mScratchBuffer.data()};
-      mStretcher->retrieve(punteirosLixo, chunk);
-      procesadas += chunk;
-    }
-    mMostrasDescartar -= aDescartar;
-    recuperables -= aDescartar;
-    if (recuperables <= 0)
-      return 0;
-  }
+  descartarLatencia(recuperables);
+  if (recuperables <= 0)
+    return 0;
 
-  int aRecuperar = std::min(static_cast<int>(maxMostras), recuperables);
-  size_t inicio = saida.size();
-  saida.resize(inicio + aRecuperar);
+  int32_t aRecuperar = std::min(static_cast<int32_t>(maxMostras), recuperables);
+  if (aRecuperar <= 0)
+    return 0;
 
-  float *punterosSaida[1] = {saida.data() + inicio};
+  float *punterosSaida[1] = {bufferSaida};
   mStretcher->retrieve(punterosSaida, aRecuperar);
   return aRecuperar;
 }

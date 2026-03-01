@@ -70,6 +70,11 @@ void VozSampler::activar(int nota, float velocidade, const float *datosMostra,
     // IMPORTANTE: No modo TimeStretch, a mostra lée a velocidade normal (1.0)
     mIncremento = 1.0;
 
+    // CLAVE ANTI-CLIC (NOTAS ENGANCHADAS): Limpar calquera audio residual no buffer
+    // de saída de RubberBand da nota anterior para que non soe ao comezar esta.
+    mTsSaidaLonxitude = 0;
+    mTsIndiceSaida = 0;
+
     // Restaurar o release orixinal (puido ser modificado por roubar())
     mEnvelope.configurar(mAtaqueActual, mDecayActual, mSustainActual,
                          mReleaseActual, kRouboDefecto,
@@ -356,11 +361,8 @@ void VozSampler::render(float *bufferSaida, int32_t numFotogramas) {
         
         // Se non hai saída, alimentar con nova entrada (só se non estamos en release)
         if (mTsSaidaLonxitude == 0 && requiridas > 0) {
-          // Limitar o pre-enchido a bloques pequenos (ex. 512) para non bloquear o fío de audio
-          // e causar un XRun (clic) na primeira nota ou ao roubar.
-          requiridas = std::min({requiridas, 
-                                 static_cast<int32_t>(mTsBufferEntrada.size()),
-                                 static_cast<int32_t>(512)});
+          requiridas = std::min(requiridas, 
+                                static_cast<int32_t>(mTsBufferEntrada.size()));
           
           mRatePitchSuavizado +=
               (mRatePitchObxectivo - mRatePitchSuavizado) * mRateSuavizadoPitch;

@@ -56,48 +56,12 @@ void TimeStretch::reiniciar() {
 
   mStretcher->reset();
 
-  // ── Padding e compensación de latencia automática ──────────────────
-  // CLAVE ANTI-CLIC: Alimentamos RubberBand con silencio e recuperamos
-  // as mostras de atraso (latency) de forma inmediata. Isto asegura que
-  // a primeira mostra real que enviemos despois dende o render() saia
-  // sen ser descartada nin producir "swish".
-  size_t padding = mStretcher->getPreferredStartPad();
-  size_t delay = mStretcher->getStartDelay();
-
-  if (mScratchBuffer.empty()) {
-    mScratchBuffer.assign(4096, 0.0f);
-  }
-
-  // Alimentar silencio
-  if (padding > 0) {
-    size_t procesadas = 0;
-    std::fill(mScratchBuffer.begin(), mScratchBuffer.end(), 0.0f);
-    while (procesadas < padding) {
-      size_t batch = std::min(padding - procesadas, mScratchBuffer.size());
-      const float *punteiros[1] = {mScratchBuffer.data()};
-      mStretcher->process(punteiros, batch, false);
-      procesadas += batch;
-    }
-  }
-
-  // Recuperar e descartar o delay de forma inmediata para "quecer" o motor
-  if (delay > 0) {
-    size_t recuperadasTotal = 0;
-    while (recuperadasTotal < delay) {
-      float *saidaPunteiros[1] = {mScratchBuffer.data()};
-      size_t bits = std::min(delay - recuperadasTotal, mScratchBuffer.size());
-      size_t n = mStretcher->retrieve(saidaPunteiros, bits);
-      if (n == 0)
-        break; // Non hai máis dispoñibles agora mesmo
-      recuperadasTotal += n;
-    }
-    // O que falte por recuperar do delay orixinal marcarase para descartar
-    // nas seguintes chamadas a procesar() ou recuperar().
-    mMostrasDescartar = static_cast<int32_t>(delay - recuperadasTotal);
-  } else {
-    mMostrasDescartar = 0;
-  }
-
+  // CLAVE ANTI-CLIC: Non procesamos silence nin descartamos delay aquí.
+  // Facer iso sincrónicamente no fío de audio causaba XRuns ao tocar acordes.
+  // En vez diso, deixamos que o motor arranque de forma "fría" de xeito natural
+  // durante os primeiros ciclos de render(), e o fade-in de 42ms da VozSampler
+  // encárgase de ocultar os artefactos iniciais.
+  mMostrasDescartar = 0;
   mActivo = true;
 }
 

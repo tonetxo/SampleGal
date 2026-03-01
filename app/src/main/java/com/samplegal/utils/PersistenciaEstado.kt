@@ -1,7 +1,9 @@
 package com.samplegal.utils
 
 import android.content.Context
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileInputStream
@@ -20,19 +22,30 @@ object PersistenciaEstado {
     /** Gardar a mostra actual en background para que sobreviva a peches da app */
     fun gardarPCM(context: Context, datos: FloatArray?) {
         if (datos == null || datos.isEmpty()) return
-        Thread {
+        CoroutineScope(Dispatchers.IO).launch {
             try {
-                val file = File(context.filesDir, PCM_FILENAME)
-                val out = FileOutputStream(file)
+                val tempFile = File(context.filesDir, "$PCM_FILENAME.tmp")
+                val finalFile = File(context.filesDir, PCM_FILENAME)
+                
+                val out = FileOutputStream(tempFile)
                 val byteBuffer = ByteBuffer.allocate(datos.size * 4)
                 byteBuffer.order(ByteOrder.LITTLE_ENDIAN)
                 byteBuffer.asFloatBuffer().put(datos)
                 out.write(byteBuffer.array())
+                out.flush()
+                out.fd.sync() // Ensure write to disk
                 out.close()
+                
+                if (finalFile.exists()) {
+                    finalFile.delete()
+                }
+                tempFile.renameTo(finalFile)
             } catch (e: Exception) {
                 e.printStackTrace()
+                val tempFile = File(context.filesDir, "$PCM_FILENAME.tmp")
+                if (tempFile.exists()) tempFile.delete()
             }
-        }.start()
+        }
     }
 
     /** Recuperar a última mostra gardada (se existe) */

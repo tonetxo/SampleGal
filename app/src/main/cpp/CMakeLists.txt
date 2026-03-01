@@ -8,6 +8,16 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 # Buscar Oboe (incluído via prefab no build.gradle.kts)
 find_package(oboe REQUIRED CONFIG)
 
+# Incluír GoogleTest para unit testing
+include(FetchContent)
+FetchContent_Declare(
+  googletest
+  URL https://github.com/google/googletest/archive/release-1.12.1.zip
+)
+# For Windows: Prevent overriding the parent project's compiler/linker settings
+set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
+FetchContent_MakeAvailable(googletest)
+
 # Fontes de KissFFT
 file(GLOB KISSFFT_SRC
     "libs/kissfft/kiss_fft.c"
@@ -68,3 +78,32 @@ target_link_libraries(
     log
     OpenSLES
 )
+
+# --- Test Executable ---
+add_executable(
+    samplegal_test
+    test_voz_sampler.cpp
+    voz_sampler.cpp
+    voice_pool.cpp
+    envelope.cpp
+    timestretch.cpp
+    ${KISSFFT_SRC}
+    ${RUBBERBAND_SRC}
+)
+
+target_compile_definitions(samplegal_test PRIVATE
+    HAVE_KISSFFT
+    USE_BQRESAMPLER
+    NO_THREAD_CHECKS
+    NO_THREADING
+    NO_TIMING
+    HAVE_STD_SHARED_PTR
+)
+
+target_include_directories(samplegal_test PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}
+    ${CMAKE_CURRENT_SOURCE_DIR}/libs/kissfft
+    ${CMAKE_CURRENT_SOURCE_DIR}/libs/rubberband
+)
+
+target_link_libraries(samplegal_test GTest::gtest_main)

@@ -72,8 +72,20 @@ object DecodificadorAudio {
             codec.start()
 
             // Buffer de saída: array primitivo de Float para evitar boxing ineficaz.
-            // Comezamos con bloque pequeno e redimensionamos segundo fai falta.
-            var bufferSaida = FloatArray(frecuenciaDestino * 10)
+            // Comezamos co tamaño total estimado a partir da duración (se existe)
+            // ou cun tamaño base razoable.
+            val duracionUs = if (formatoPista.containsKey(MediaFormat.KEY_DURATION)) {
+                formatoPista.getLong(MediaFormat.KEY_DURATION)
+            } else {
+                10_000_000L // 10 segundos por defecto si non hai data
+            }
+            
+            val duracionSegundos = duracionUs / 1_000_000.0
+            val mostrasEstimadas = (duracionSegundos * frecuenciaDestino).toInt()
+            // Engadimos un pequeno extra (5%) por seguridade ao estimar
+            val tamañoInicial = (mostrasEstimadas * 1.05).toInt()
+            
+            var bufferSaida = FloatArray(tamañoInicial)
             var mostrasEscritas = 0
             val infoBuffer     = MediaCodec.BufferInfo()
             val TIMEOUT_US     = 10_000L

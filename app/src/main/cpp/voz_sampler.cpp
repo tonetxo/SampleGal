@@ -18,9 +18,28 @@ static constexpr int32_t kCrossfadeMinimo = 256;
 /// 4096 mostras a 48kHz = ~85ms = ~16 hops de procesamento.
 static constexpr int32_t kCrossfadeMinimoTimeStretch = 4096;
 
+/// Lookup Table (LUT) para crossfade equal-power (seno/coseno) en tempo real
+static constexpr int32_t kLutSize = 1024;
+static float sEqPowerLutOut[kLutSize];
+static float sEqPowerLutIn[kLutSize];
+static bool sLutInicializada = false;
+
+static void inicializarLUT() {
+  if (sLutInicializada)
+    return;
+  for (int i = 0; i < kLutSize; ++i) {
+    float alpha = static_cast<float>(i) / (kLutSize - 1);
+    sEqPowerLutOut[i] = std::cos(alpha * kPi * 0.5f);
+    sEqPowerLutIn[i] = std::sin(alpha * kPi * 0.5f);
+  }
+  sLutInicializada = true;
+}
+
 VozSampler::VozSampler()
     : mTsBufferEntrada(kTsBufferTamano, 0.0f),
-      mTsBufferSaida(kTsBufferTamano, 0.0f) {}
+      mTsBufferSaida(kTsBufferTamano, 0.0f) {
+  inicializarLUT();
+}
 
 void VozSampler::activar(int nota, float velocidade, const float *datosMostra,
                          size_t lonxitudeMostra, int32_t frecuenciaMostra,
@@ -29,7 +48,7 @@ void VozSampler::activar(int nota, float velocidade, const float *datosMostra,
   mVelocidade = velocidade;
   mFrecuencia = notaAFrecuencia(nota);
   mNotaActual = nota;
-  
+
   // Actualizar sempre a mostra cando se chama a activar(),
   // xa que esta función só se invoca cando a voz está lista para a nova nota.
   mDatosMostra = datosMostra;
@@ -66,8 +85,9 @@ void VozSampler::activar(int nota, float velocidade, const float *datosMostra,
     // IMPORTANTE: No modo TimeStretch, a mostra lée a velocidade normal (1.0)
     mIncremento = 1.0;
 
-    // CLAVE ANTI-CLIC (NOTAS ENGANCHADAS): Limpar calquera audio residual no buffer
-    // de saída de RubberBand da nota anterior para que non soe ao comezar esta.
+    // CLAVE ANTI-CLIC (NOTAS ENGANCHADAS): Limpar calquera audio residual no
+    // buffer de saída de RubberBand da nota anterior para que non soe ao
+    // comezar esta.
     mTsSaidaLonxitude = 0;
     mTsIndiceSaida = 0;
     mUltimaMostraValida = 0.0f;
@@ -160,7 +180,7 @@ void VozSampler::definirADSR(float ataque, float decay, float sustain,
   mDecayActual = decay;
   mSustainActual = sustain;
   mReleaseActual = release;
-  
+
   // Aplicar inmediatamente ao envelope actual
   mEnvelope.configurar(ataque, decay, sustain, release, kRouboDefecto,
                        static_cast<float>(mFrecuenciaMostra));
@@ -209,10 +229,11 @@ float VozSampler::lerMostraBuffer() {
   size_t lonxitudeBucle = finBucle > inicioBucle ? finBucle - inicioBucle : 0;
   int32_t crossfadeMinimo =
       mTimeStretchActivo ? kCrossfadeMinimoTimeStretch : kCrossfadeMinimo;
-  
+
   // Limitar o crossfade para que NUNCA intente ler antes da mostra 0.
   // Se inicioBucle é pequeno (ou 0), o crossfade tamén debe selo.
-  int32_t maxCrossfade = static_cast<int32_t>(std::min(lonxitudeBucle / 2, inicioBucle));
+  int32_t maxCrossfade =
+      static_cast<int32_t>(std::min(lonxitudeBucle / 2, inicioBucle));
   int32_t crossfade =
       std::min(cfUsuario > 0 ? cfUsuario : (bucleActivo ? crossfadeMinimo : 0),
                maxCrossfade);
@@ -225,9 +246,15 @@ float VozSampler::lerMostraBuffer() {
     if (mPosicion >= inicioFade && mPosicion < dFinBucle) {
       float alpha = static_cast<float>((mPosicion - inicioFade) / crossfadeLen);
 
-      // Crossfade equal-power
-      float gainOut = std::cos(alpha * kPi * 0.5f);
-      float gainIn = std::sin(alpha * kPi * 0.5f);
+      // Crossfade equal-power usando LUT (máis rápido que libm)
+      int idxLut = static_cast<int>(alpha * (kLutSize - 1));
+      if (idxLut < 0)
+        idxLut = 0;
+      if (idxLut >= kLutSize)
+        idxLut = kLutSize - 1;
+
+      float gainOut = sEqPowerLutOut[idxLut];
+      float gainIn = sEqPowerLutIn[idxLut];
 
       // CLAVE: Ler do ciclo ANTERIOR do bucle (posición - lonxitudeBucle).
       // Isto garante que o contido espectral do "in" é case idéntico
@@ -268,7 +295,8 @@ void VozSampler::preCargarTimeStretch() {
   // Isto evita picos excesivos de CPU no momento do disparo.
   constexpr int32_t kMinMostrasPreFill = 2048;
 
-  // Alimentar RubberBand con mostras reais para "quecer" o motor de xeito rápido.
+  // Alimentar RubberBand con mostras reais para "quecer" o motor de xeito
+  // rápido.
   for (int ronda = 0; ronda < 8 && totalPreFill < kMinMostrasPreFill; ++ronda) {
     int32_t requiridas = std::max(0, mTimeStretch.obterMostrasRequeridas());
     if (requiridas <= 0) {
@@ -280,7 +308,8 @@ void VozSampler::preCargarTimeStretch() {
       if (recuperadas == 0) {
         // Non hai máis datos dispoñibles, intentar alimentar máis
         requiridas = std::max(0, mTimeStretch.obterMostrasRequeridas());
-        if (requiridas <= 0) break;
+        if (requiridas <= 0)
+          break;
       } else {
         continue; // Temos datos, seguir recuperando
       }
@@ -321,9 +350,9 @@ void VozSampler::render(float *bufferSaida, int32_t numFotogramas) {
   // sobre a saída procesada.
   if (mTimeStretchActivo.load(std::memory_order_relaxed) &&
       mTimeStretch.estaActivo()) {
-    
+
     int32_t mostrasXeradas = 0;
-    
+
     while (mostrasXeradas < numFotogramas) {
       // CLAVE ANTI-CLIC: Se o envelope rematou e hai nota pendente, activar XA.
       if (mEnvelope.obterEstado() == EstadoVoz::LIBRE && mNotaPendente != -1) {
@@ -337,42 +366,45 @@ void VozSampler::render(float *bufferSaida, int32_t numFotogramas) {
       }
 
       int32_t dispoñibles = mTsSaidaLonxitude - mTsIndiceSaida;
-      
+
       // Se non hai mostras dispoñibles, tentar obter máis
       if (dispoñibles <= 0) {
         mTsSaidaLonxitude = 0;
         mTsIndiceSaida = 0;
-        
+
         // Se estamos LIBRE e non hai nota pendente, xa non xeramos máis
-        if (mEnvelope.obterEstado() == EstadoVoz::LIBRE) break;
+        if (mEnvelope.obterEstado() == EstadoVoz::LIBRE)
+          break;
 
         int32_t requiridas = std::max(0, mTimeStretch.obterMostrasRequeridas());
-        
+
         // Primeiro intentar recuperar saída residual
         mTsSaidaLonxitude = mTimeStretch.recuperar(
             mTsBufferSaida.data(), static_cast<int32_t>(mTsBufferSaida.size()));
-        
-        // Se non hai saída, alimentar con nova entrada (só se non estamos en release)
+
+        // Se non hai saída, alimentar con nova entrada (só se non estamos en
+        // release)
         if (mTsSaidaLonxitude == 0 && requiridas > 0) {
-          requiridas = std::min(requiridas, 
+          requiridas = std::min(requiridas,
                                 static_cast<int32_t>(mTsBufferEntrada.size()));
-          
+
           mRatePitchSuavizado +=
               (mRatePitchObxectivo - mRatePitchSuavizado) * mRateSuavizadoPitch;
           mTimeStretch.definirRate(mRatePitchSuavizado);
-          
+
           for (int32_t i = 0; i < requiridas; ++i) {
             mTsBufferEntrada[i] = lerMostraBuffer();
           }
-          
+
           mTsSaidaLonxitude = mTimeStretch.procesar(
               mTsBufferEntrada.data(), requiridas, mTsBufferSaida.data(),
               static_cast<int32_t>(mTsBufferSaida.size()));
         }
-        
+
         dispoñibles = mTsSaidaLonxitude;
-        
-        // Se aínda non hai mostras (shortfall de RubberBand), usar last-sample-hold
+
+        // Se aínda non hai mostras (shortfall de RubberBand), usar
+        // last-sample-hold
         if (dispoñibles <= 0) {
           for (int32_t i = mostrasXeradas; i < numFotogramas; ++i) {
             float env = mEnvelope.procesar();
@@ -384,14 +416,14 @@ void VozSampler::render(float *bufferSaida, int32_t numFotogramas) {
           return;
         }
       }
-      
+
       // Consumir mostras dispoñibles
       int32_t copiar = std::min(dispoñibles, numFotogramas - mostrasXeradas);
-      
+
       for (int32_t i = 0; i < copiar; ++i) {
         float env = mEnvelope.procesar();
         float mostraRubber = mTsBufferSaida[mTsIndiceSaida + i];
-        
+
         // Filtro DC-blocking
         if (!mHpInicializado) {
           mHpX1 = mostraRubber;
@@ -404,32 +436,33 @@ void VozSampler::render(float *bufferSaida, int32_t numFotogramas) {
           mHpZ1 = filtrada;
           mostraRubber = filtrada;
         }
-        
-        // Fade-in inicial (rampa lineal para evitar o salto ao final da exponencial)
+
+        // Fade-in inicial (rampa lineal para evitar o salto ao final da
+        // exponencial)
         float fadeInGain = 1.0f;
         if (mFadeInRestante > 0) {
           fadeInGain = static_cast<float>(kFadeInDuracion - mFadeInRestante) /
                        static_cast<float>(kFadeInDuracion);
           mFadeInRestante--;
         }
-        
+
         int32_t idx = mostrasXeradas + i;
         float mostra = mostraRubber * fadeInGain * env * mVelocidade;
         mUltimaMostraValida = mostra;
-        
+
         bufferSaida[idx * 2] += mostra;
         bufferSaida[idx * 2 + 1] += mostra;
       }
-      
+
       mTsIndiceSaida += copiar;
       mostrasXeradas += copiar;
-      
+
       if (mTsIndiceSaida >= mTsSaidaLonxitude) {
         mTsSaidaLonxitude = 0;
         mTsIndiceSaida = 0;
       }
     }
-    
+
     return;
   }
 

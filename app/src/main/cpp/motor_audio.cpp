@@ -3,8 +3,8 @@
 #include <android/log.h>
 #include <cmath>
 #include <cstring>
-#include <chrono>
 #include <oboe/Oboe.h>
+#include <thread>
 
 #define LOG_TAG "MotorAudio"
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
@@ -71,27 +71,27 @@ void MotorAudio::procesarEventos() {
     if (evento.tipo == TipoEventoNota::ACTIVAR) {
       // CLAVE ANTI-CLIC: Detección de glissando rápido.
       // Se as notas cambian en <50ms, desactivamos stretch para evitar clics.
-      int64_t tempoActual = std::chrono::duration_cast<std::chrono::nanoseconds>(
-          std::chrono::steady_clock::now().time_since_epoch()).count();
-      int64_t delta = tempoActual - mUltimoTempoNota.load(std::memory_order_relaxed);
-      mUltimoTempoNota.store(tempoActual, std::memory_order_relaxed);
-      
-      // 50ms = 50000000 ns. Se é máis rápido, estamos en glissando.
-      bool glissandoRapido = (delta < 50000000);
+      uint64_t frameActual = mFotogramasMundo.load(std::memory_order_relaxed);
+      uint64_t delta =
+          frameActual - mUltimoFrameNota.load(std::memory_order_relaxed);
+      mUltimoFrameNota.store(frameActual, std::memory_order_relaxed);
+
+      // 50ms = 2400 fotogramas a 48000Hz. Se é máis rápido, estamos en
+      // glissando.
+      bool glissandoRapido = (delta < 2400);
       mEnGlissandoRapido.store(glissandoRapido, std::memory_order_relaxed);
-      
-      // Durante glissando rápido, desactivar stretch para evitar clics por picos
-      // de CPU, xa que RubberBand require reiniciarse en cada nota.
+
+      // Durante glissando rápido, desactivar stretch para evitar clics por
+      // picos de CPU, xa que RubberBand require reiniciarse en cada nota.
       bool stretchActivo = mTimeStretchActivo.load() && !glissandoRapido;
-      
+
       float bi = mInicioBucleNorm.load() * mDatosMostra.size();
       float bf = mFinBucleNorm.load() * mDatosMostra.size();
       double posIni = (mModoBucle.load() == 1) ? static_cast<double>(bi) : 0.0;
-      mVoicePool.notaActivada(evento.nota, mIntensidade.load(), mTon.load(),
-                              mDatosMostra.empty() ? nullptr
-                                                   : mDatosMostra.data(),
-                              mDatosMostra.size(), kFrecuenciaMostra, posIni,
-                              stretchActivo);
+      mVoicePool.notaActivada(
+          evento.nota, mIntensidade.load(), mTon.load(),
+          mDatosMostra.empty() ? nullptr : mDatosMostra.data(),
+          mDatosMostra.size(), kFrecuenciaMostra, posIni, stretchActivo);
       mVoicePool.definirPuntosBucleAll(static_cast<size_t>(bi),
                                        static_cast<size_t>(bf));
       size_t lonBucle = (bf > bi) ? (size_t)(bf - bi) : 0;
@@ -119,6 +119,8 @@ oboe::DataCallbackResult MotorAudio::onAudioReady(oboe::AudioStream *fluxo,
   if (xrunResult) {
     mXRunCount.store(xrunResult.value(), std::memory_order_relaxed);
   }
+
+  mFotogramasMundo.fetch_add(numFotogramas, std::memory_order_relaxed);
 
   procesarEventos();
   procesarSwapMostra();
@@ -165,7 +167,10 @@ void MotorAudio::iniciarGravacion() {
 void MotorAudio::deterGravacion() {
   mGravacion.deter();
   if (mGravacion.lonxitude() > 0) {
-    while (mHaiMostraPendente.load(std::memory_order_acquire)) {
+    int_fast16_t retries = 0;
+    while (mHaiMostraPendente.load(std::memory_order_acquire) &&
+           retries++ < 2000) {
+      std::this_thread::yield();
     }
     mMostraPendente.assign(mGravacion.datos(),
                            mGravacion.datos() + mGravacion.lonxitude());
@@ -237,8 +242,20 @@ void MotorAudio::definirSuavizadoPitch(float rate) {
 bool MotorAudio::cargarMostra(const char *ruta) { return true; }
 
 bool MotorAudio::cargarMostraPCM(const float *datos, size_t numMostras) {
-  while (mHaiMostraPendente.load(std::memory_order_acquire)) {
+  if (datos == nullptr || numMostras == 0 ||
+      numMostras > 50000000) { // Limit to ~50M samples reasonable limit
+    return false;
   }
+  int_fast16_t retries = 0;
+  while (mHaiMostraPendente.load(std::memory_order_acquire) &&
+         retries++ < 5000) {
+    std::this_thread::yield();
+  }
+
+  if (mHaiMostraPendente.load(std::memory_order_acquire)) {
+    return false; // Still pending after timeout, reject load to prevent ANR
+  }
+
   mMostraPendente.assign(datos, datos + numMostras);
   mHaiMostraPendente.store(true, std::memory_order_release);
   return true;

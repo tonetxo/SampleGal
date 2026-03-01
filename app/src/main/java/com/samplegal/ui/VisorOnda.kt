@@ -34,7 +34,7 @@ fun VisorOnda(
     datosMostra:     FloatArray?,
     inicioBucle:     Float,
     finBucle:        Float,
-    posicionActual:  Float = -1.0f,
+    posicionActual:  () -> Float = { -1.0f },
     onInicioBucle:   (Float) -> Unit,
     onFinBucle:      (Float) -> Unit,
     modifier:        Modifier = Modifier
@@ -226,8 +226,9 @@ fun VisorOnda(
             }
 
             // ── Indicador de tempo ───────────────────────────────────────────
-            if (posicionActual >= 0f) {
-                val xPlay = pToX(posicionActual)
+            val pos = posicionActual()
+            if (pos >= 0f) {
+                val xPlay = pToX(pos)
                 if (xPlay in 0f..w) {
                     drawLine(
                         androidx.compose.ui.graphics.Color.White,
@@ -251,7 +252,7 @@ fun VisorOnda(
         }
 
         Text(
-            "×${String.format("%.1f", zoom)}",
+            "×${String.format(java.util.Locale.ROOT, "%.1f", zoom)}",
             color = TextoSecundario, style = TipografiaApp.labelMedium,
             modifier = Modifier.align(Alignment.BottomEnd).padding(4.dp)
         )

@@ -44,7 +44,7 @@ import kotlin.math.*
 @Composable
 fun BarraSuperior(
     motorActivo:       Boolean,
-    nivelVU:           Float,
+    nivelVU:           () -> Float,
     estaGravando:      Boolean,
     onToggleMotor:     () -> Unit,
     onCortar:          () -> Unit,
@@ -240,9 +240,9 @@ private fun BotонPower(activo: Boolean, onClick: () -> Unit) {
 // ── VU meter analóxico ────────────────────────────────────────────────────────
 
 @Composable
-private fun VuMeter(nivel: Float, modifier: Modifier = Modifier) {
+private fun VuMeter(nivel: () -> Float, modifier: Modifier = Modifier) {
     val nivelAnimado by animateFloatAsState(
-        targetValue  = nivel,
+        targetValue  = nivel(),
         animationSpec = spring(dampingRatio = 0.6f, stiffness = 80f),
         label        = "vu_meter"
     )

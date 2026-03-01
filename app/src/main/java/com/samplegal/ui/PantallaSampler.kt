@@ -41,11 +41,11 @@ fun PantallaSampler(
     // ── Estado da UI ──────────────────────────────────────────────────────────
     var motorActivo    by remember { mutableStateOf(false) }
     var estaGravando   by remember { mutableStateOf(false) }
-    var nivelVU        by remember { mutableStateOf(0f) }
+    val nivelVU        = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
     var datosMostra    by remember { mutableStateOf<FloatArray?>(null) }
     var inicioBucle    by remember { mutableStateOf(com.samplegal.utils.PersistenciaEstado.recuperarInicioBucle(contexto)) }
     var finBucle       by remember { mutableStateOf(com.samplegal.utils.PersistenciaEstado.recuperarFinBucle(contexto)) }
-    var posicionActual by remember { mutableStateOf(-1.0f) }
+    val posicionActual = remember { androidx.compose.runtime.mutableFloatStateOf(-1.0f) }
     var crossfade      by remember { mutableStateOf(com.samplegal.utils.PersistenciaEstado.recuperarCrossfade(contexto)) }
     var soLoop         by remember { mutableStateOf(com.samplegal.utils.PersistenciaEstado.recuperarModoBucle(contexto) == 1) }
     var timestretch    by remember { mutableStateOf(com.samplegal.utils.PersistenciaEstado.recuperarTimestretch(contexto)) }
@@ -108,13 +108,13 @@ fun PantallaSampler(
         }
         
         while (motorActivo) {
-            nivelVU        = MotorAudioNativo.nivelVU()
-            posicionActual = MotorAudioNativo.obterPosicionReproducion()
-            estaGravandoSaida = MotorAudioNativo.estaGravandoSalida()
+            nivelVU.floatValue        = MotorAudioNativo.nivelVU()
+            posicionActual.floatValue = MotorAudioNativo.obterPosicionReproducion()
+            estaGravandoSaida         = MotorAudioNativo.estaGravandoSalida()
             delay(50L)
         }
-        nivelVU        = 0f
-        posicionActual = -1.0f
+        nivelVU.floatValue        = 0f
+        posicionActual.floatValue = -1.0f
         estaGravandoSaida = false
     }
 
@@ -160,7 +160,7 @@ fun PantallaSampler(
         // ── 2. Barra superior ─────────────────────────────────────────────────
         BarraSuperior(
             motorActivo       = motorActivo,
-            nivelVU           = nivelVU,    
+            nivelVU           = { nivelVU.floatValue },    
             estaGravando      = estaGravando,
             onToggleMotor     = {
                 if (motorActivo) {
@@ -229,7 +229,7 @@ fun PantallaSampler(
             datosMostra    = datosMostra,
             inicioBucle    = inicioBucle,
             finBucle       = finBucle,
-            posicionActual = posicionActual,
+            posicionActual = { posicionActual.floatValue },
             onInicioBucle  = { 
                 inicioBucle = it
                 MotorAudioNativo.definirPuntosBucle(it, finBucle)

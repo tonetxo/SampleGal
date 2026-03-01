@@ -47,7 +47,8 @@ private:
   std::atomic<size_t> mConsumo{0};
 };
 
-static constexpr int kNumVoces = 8; // Volver a 8 voces (suficiente para a maioría de casos)
+static constexpr int kNumVoces =
+    8; // Volver a 8 voces (suficiente para a maioría de casos)
 static constexpr int32_t kFrecuenciaMostra = 48000;
 
 class MotorAudio : public oboe::AudioStreamDataCallback {
@@ -128,11 +129,12 @@ private:
   std::atomic<float> mCrossfadeNorm{0.0f};
   std::atomic<int> mModoBucle{0};
   std::atomic<bool> mTimeStretchActivo{false};
-  
+
   // Detección de glissando rápido: se as notas cambian en <30ms,
   // desactivamos stretch temporalmente para evitar clics
-  std::atomic<int64_t> mUltimoTempoNota{0}; // en nanosegundos
+  std::atomic<uint64_t> mUltimoFrameNota{0}; // contador de frames
   std::atomic<bool> mEnGlissandoRapido{false};
+  std::atomic<uint64_t> mFotogramasMundo{0}; // conta global de frames
 
   ColaSPSC<64> mColaEventos;
   std::atomic<int32_t> mXRunCount{0};

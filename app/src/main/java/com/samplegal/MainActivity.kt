@@ -49,6 +49,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun AppConPermisos() {
     val contexto = LocalContext.current
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
 
     // Lanzador para solicitar permiso de micrófono
     val solicitarPermiso = rememberLauncherForActivityResult(
@@ -66,6 +67,29 @@ private fun AppConPermisos() {
         )
         if (permisoAudio != PackageManager.PERMISSION_GRANTED) {
             solicitarPermiso.launch(Manifest.permission.RECORD_AUDIO)
+        } else {
+            // Se xa temos permiso, inicializar o motor
+            MotorAudioNativo.inicializar()
+        }
+    }
+
+    // Xestionar o ciclo de vida para evitar o consumo de batería en 2º plano
+    DisposableEffect(lifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP) {
+                // Ao ir a segundo plano, liberamos o motor para non consumir CPU/Batería
+                if (MotorAudioNativo.estaInicializado()) {
+                    MotorAudioNativo.liberar()
+                }
+            } else if (event == androidx.lifecycle.Lifecycle.Event.ON_START) {
+                // Ao volver de segundo plano, reiniciamos o motor para que volva soar
+                // O estado (mostras/parámetros) mantense no obxecto C++ que non foi borrado
+                MotorAudioNativo.inicializar()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
         }
     }
 

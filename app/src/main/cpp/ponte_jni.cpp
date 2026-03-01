@@ -28,8 +28,8 @@ JNIEXPORT void JNICALL
 Java_com_samplegal_MotorAudioNativo_liberar(JNIEnv * /*env*/, jobject /*obj*/) {
   if (gMotor) {
     gMotor->liberar();
-    delete gMotor;
-    gMotor = nullptr;
+    // Non destruímos gMotor para manter o estado (mostras e parámetros)
+    // ao ir ao segundo plano. Sólo paramos o stream en gMotor->liberar().
   }
 }
 
@@ -161,8 +161,10 @@ JNIEXPORT void JNICALL Java_com_samplegal_MotorAudioNativo_definirADSR(
     gMotor->definirADSR(ataque, decay, sustain, release);
 }
 
-JNIEXPORT void JNICALL Java_com_samplegal_MotorAudioNativo_definirSuavizadoPitch(
-    JNIEnv * /*env*/, jobject /*obj*/, jfloat rate) {
+JNIEXPORT void JNICALL
+Java_com_samplegal_MotorAudioNativo_definirSuavizadoPitch(JNIEnv * /*env*/,
+                                                          jobject /*obj*/,
+                                                          jfloat rate) {
   if (gMotor)
     gMotor->definirSuavizadoPitch(rate);
 }

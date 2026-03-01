@@ -216,11 +216,7 @@ void MotorAudio::definirPuntosBucle(float inicio, float fin) {
 
 void MotorAudio::definirCrossfade(float valor) {
   mCrossfadeNorm.store(valor);
-  if (!mDatosMostra.empty()) {
-    size_t lb =
-        (mFinBucleNorm.load() - mInicioBucleNorm.load()) * mDatosMostra.size();
-    mVoicePool.definirCrossfadeAll(static_cast<int32_t>(valor * lb));
-  }
+  mVoicePool.definirCrossfadeAll(valor);
 }
 
 void MotorAudio::definirModoBucle(int modo) { mModoBucle.store(modo); }

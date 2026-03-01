@@ -15,9 +15,11 @@ void TimeStretch::configurar(int32_t frecuenciaMostra) {
   }
   mFrecuenciaMostra = frecuenciaMostra;
 
-  // RubberBand R2 (Faster) engine - Mellor rendemento en tempo real para Android.
+  // RubberBand R2 (Faster) engine - Mellor rendemento en tempo real para
+  // Android.
   //
-  // R2 é máis lixeiro que R3 e suficiente para pitch shift de voces individuais.
+  // R2 é máis lixeiro que R3 e suficiente para pitch shift de voces
+  // individuais.
   //
   // Opcións seleccionadas:
   //   - OptionProcessRealTime: Modo real-time (latencia fixa).
@@ -27,9 +29,8 @@ void TimeStretch::configurar(int32_t frecuenciaMostra) {
   //
   RubberBand::RubberBandStretcher::Options options =
       RubberBand::RubberBandStretcher::OptionProcessRealTime |
-      RubberBand::RubberBandStretcher::OptionEngineFaster |
-      RubberBand::RubberBandStretcher::OptionPitchHighQuality |
-      RubberBand::RubberBandStretcher::OptionSmoothingOff;
+      RubberBand::RubberBandStretcher::OptionEngineFiner |
+      RubberBand::RubberBandStretcher::OptionPitchHighQuality;
 
   mStretcher = std::make_unique<RubberBand::RubberBandStretcher>(
       mFrecuenciaMostra, 1, options, 1.0, 1.0);

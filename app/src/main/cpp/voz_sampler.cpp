@@ -143,8 +143,13 @@ void VozSampler::desactivarBucle() {
   mBucleActivo.store(false, std::memory_order_relaxed);
 }
 
-void VozSampler::definirCrossfade(int32_t mostras) {
-  mLonxitudeCrossfade.store(std::max(0, mostras), std::memory_order_relaxed);
+void VozSampler::definirCrossfade(int32_t /*mostras*/) {
+  // Deprecated: usar a versión que acepta float percentage
+}
+
+void VozSampler::definirCrossfade(float percentaxe) {
+  mCrossfadePercentaxe.store(std::clamp(percentaxe, 0.0f, 1.0f),
+                             std::memory_order_relaxed);
 }
 
 void VozSampler::definirPosicionInicial(double posicion) {
@@ -217,29 +222,23 @@ float VozSampler::lerMostraBuffer() {
   const size_t inicioBucle = mInicioBucle.load(std::memory_order_relaxed);
   const size_t finBucle = mFinBucle.load(std::memory_order_relaxed);
   const bool bucleActivo = mBucleActivo.load(std::memory_order_relaxed);
-  const int32_t cfUsuario = mLonxitudeCrossfade.load(std::memory_order_relaxed);
-  size_t lonxitudeBucle = finBucle > inicioBucle ? finBucle - inicioBucle : 0;
+  const float cfPercent = mCrossfadePercentaxe.load(std::memory_order_relaxed);
 
-  // ── Crossfade: mesturar co audio da rexión equivalente no CICLO ANTERIOR
-  // do bucle, NON coa rexión previa ao inicio do bucle (que pode conter
-  // transitorios/ataque con contido espectral moi diferente, causando
-  // artefactos audibles ao pasar por RubberBand).
-  int32_t crossfadeMinimo =
-      mTimeStretchActivo ? kCrossfadeMinimoTimeStretch : kCrossfadeMinimo;
-  // Limitar o crossfade para que non sexa maior que a metade do bucle.
-  int32_t maxCrossfade = static_cast<int32_t>(lonxitudeBucle / 2);
-  int32_t crossfade = cfUsuario;
-  if (bucleActivo) {
-    if (mTimeStretchActivo) {
-      // No modo stretch, necesitamos un mínimo para evitar artefactos de fase.
-      // 0% agora será 512 mostras, que é audiblemente moi corto.
-      crossfade = std::max(crossfade, kCrossfadeMinimoTimeStretch);
-    } else if (crossfade <= 0) {
-      // No modo normal, usamos un mínimo anti-clic moi pequeno (1ms).
-      crossfade = std::max(crossfade, 48);
-    }
-  }
-  crossfade = std::min(crossfade, maxCrossfade);
+  // ── Cálculo dinámico do crossfade adaptado á lonxitude do bucle
+  size_t lonxitudeBucle = finBucle - inicioBucle;
+  int32_t maxCF = static_cast<int32_t>(lonxitudeBucle / 2);
+  int32_t minCF = mTimeStretchActivo.load(std::memory_order_relaxed)
+                      ? kCrossfadeMinimoTimeStretch
+                      : kCrossfadeMinimo;
+
+  // Se o bucle é moi pequeno, o máximo manda
+  if (minCF > maxCF)
+    minCF = maxCF;
+
+  // Mapeado lineal do slider (0-100%) entre o mínimo seguro e o máximo posible
+  int32_t crossfade = minCF + static_cast<int32_t>(cfPercent * (maxCF - minCF));
+  if (!bucleActivo)
+    crossfade = 0;
 
   if (bucleActivo && crossfade > 0) {
     double dFinBucle = static_cast<double>(finBucle);
@@ -275,11 +274,6 @@ float VozSampler::lerMostraBuffer() {
   // Xestión do bucle
   if (bucleActivo && mPosicion >= static_cast<double>(finBucle)) {
     // SALTO SEAMLESS: Saltamos a inicio + crossfade.
-    // Como o crossfade que remata en finBucle estivo mesturando co audio
-    // que empeza en inicioBucle, ao final do crossfade (en finBucle)
-    // o audio que escoitamos é EXACTAMENTE o que hai en inicioBucle +
-    // crossfade. Saltando aí evitamos o salto de fase de L mostras que causaba
-    // o clic.
     double resto = std::fmod(mPosicion - static_cast<double>(finBucle),
                              static_cast<double>(lonxitudeBucle));
     mPosicion = static_cast<double>(inicioBucle) +

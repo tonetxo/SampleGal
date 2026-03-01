@@ -21,7 +21,7 @@ VozSampler *VoicePool::atoparVozParaRoubar() {
   // 4. Voces en MANTEMENTO (sustain, menos perceptible)
   // 5. Voces en DECAENDO
   // 6. Voces en ATACANDO (evitar sempre que sexa posible)
-  
+
   for (auto &voz : mVoces) {
     if (voz.obterEstado() == EstadoVoz::LIBRE)
       return &voz;
@@ -97,9 +97,9 @@ void VoicePool::definirPuntosBucleAll(size_t inicio, size_t fin) {
     voz.definirPuntosBucle(inicio, fin);
 }
 
-void VoicePool::definirCrossfadeAll(int32_t mostras) {
+void VoicePool::definirCrossfadeAll(float percentaxe) {
   for (auto &voz : mVoces)
-    voz.definirCrossfade(mostras);
+    voz.definirCrossfade(percentaxe);
 }
 
 void VoicePool::definirSuavizadoPitchAll(float rate) {

@@ -56,6 +56,7 @@ public:
   void definirPuntosBucle(size_t inicio, size_t fin);
   void desactivarBucle();
   void definirCrossfade(int32_t mostras);
+  void definirCrossfade(float percentaxe);
   void definirPosicionInicial(double posicion);
 
   /// Activa/desactiva o pitch shift con preservación de duración (WSOLA)
@@ -98,8 +99,8 @@ private:
   std::atomic<size_t> mFinBucle{0};
   std::atomic<bool> mBucleActivo{false};
 
-  // Crossfade regulable (en mostras, 0 = sen crossfade)
-  std::atomic<int32_t> mLonxitudeCrossfade{0};
+  // Cantidade de crossfade (0.0 = mínimo, 1.0 = máximo/metade do bucle)
+  std::atomic<float> mCrossfadePercentaxe{0.0f};
 
   // Envelope ADSR
   Envelope mEnvelope;

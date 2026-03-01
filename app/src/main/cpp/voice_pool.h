@@ -19,7 +19,7 @@ public:
 
   void definirADSRAll(float ataque, float decay, float sustain, float release);
   void definirPuntosBucleAll(size_t inicio, size_t fin);
-  void definirCrossfadeAll(int32_t mostras);
+  void definirCrossfadeAll(float percentaxe);
   void definirSuavizadoPitchAll(float rate);
   void activarTimeStretchAll(bool activo);
 

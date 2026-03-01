@@ -30,15 +30,11 @@ void VozSampler::activar(int nota, float velocidade, const float *datosMostra,
   mFrecuencia = notaAFrecuencia(nota);
   mNotaActual = nota;
   
-  // CLAVE ANTI-CLIC: Se hai nota pendente, NON actualizar a mostra aínda.
-  // Manter a mostra anterior ata que o envelope chegue a 0.
-  // Isto evita que RubberBand teña que pre-cargar datos novos abruptamente.
-  if (mNotaPendente == -1) {
-    mDatosMostra = datosMostra;
-    mLonxitudeMostra = lonxitudeMostra;
-    mPosicion = posicionInicial;
-  }
-  // Se hai nota pendente, a mostra actualizarase cando se active a nova nota
+  // Actualizar sempre a mostra cando se chama a activar(),
+  // xa que esta función só se invoca cando a voz está lista para a nova nota.
+  mDatosMostra = datosMostra;
+  mLonxitudeMostra = lonxitudeMostra;
+  mPosicion = posicionInicial;
 
   // Calcular incremento de posición para pitch (ratio de resampling)
   static constexpr float kFrecBase = 261.63f;
@@ -74,6 +70,7 @@ void VozSampler::activar(int nota, float velocidade, const float *datosMostra,
     // de saída de RubberBand da nota anterior para que non soe ao comezar esta.
     mTsSaidaLonxitude = 0;
     mTsIndiceSaida = 0;
+    mUltimaMostraValida = 0.0f;
 
     // Restaurar o release orixinal (puido ser modificado por roubar())
     mEnvelope.configurar(mAtaqueActual, mDecayActual, mSustainActual,
@@ -105,14 +102,10 @@ void VozSampler::roubar(int nota, float velocidade, const float *datosMostra,
       mEnvelope.obterNivel() <= 0.0f) {
     activar(nota, velocidade, datosMostra, lonxitudeMostra, frecuenciaMostra,
             posicionInicial);
+    mNotaPendente = -1; // Reset pending state
   } else {
-    // CLAVE ANTI-CLIC: Durante glissando rápido, usar release MUI longo (~100ms)
-    // para que as notas se solapen suavemente. O envelope da nota anterior
-    // desvanece mentres a nova nota está en espera.
-    mEnvelope.configurar(mAtaqueActual, mDecayActual, mSustainActual,
-                         0.1f, // Release longo para glissando
-                         kRouboDefecto,
-                         static_cast<float>(mFrecuenciaMostra));
+    // Iniciar o fade-out rápido para roubar a voz sen clics
+    mEnvelope.roubar();
   }
 }
 

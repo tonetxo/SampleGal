@@ -17,6 +17,9 @@ void Envelope::configurar(float ataque, float decay, float sustain,
 
 void Envelope::gatillo(bool activo) {
   if (activo) {
+    if (mEstado == EstadoEnvelope::LIBRE) {
+      mNivel = 0.0f; // Asegurar que empeza dende cero absoluto
+    }
     mEstado = EstadoEnvelope::ATACANDO;
     mObxectivo = 1.0f;
     mRateActual = mRateAtaque;

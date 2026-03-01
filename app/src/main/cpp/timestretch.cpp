@@ -56,12 +56,16 @@ void TimeStretch::reiniciar() {
 
   mStretcher->reset();
 
-  // CLAVE ANTI-CLIC: Non procesamos silence nin descartamos delay aquí.
-  // Facer iso sincrónicamente no fío de audio causaba XRuns ao tocar acordes.
-  // En vez diso, deixamos que o motor arranque de forma "fría" de xeito natural
-  // durante os primeiros ciclos de render(), e o fade-in de 42ms da VozSampler
-  // encárgase de ocultar os artefactos iniciais.
-  mMostrasDescartar = 0;
+  // Asegurar que o buffer de descarte ten espazo alocado antes de usalo
+  if (mScratchBuffer.empty()) {
+    mScratchBuffer.assign(4096, 0.0f);
+  }
+
+  // CLAVE ANTI-CLIC: Non procesamos silence nin descartamos delay de forma
+  // síncrona para non bloquear a CPU, pero SI gardamos as mostras de latencia
+  // inicial para purgalas asíncronamente no render() e evitar que soe o lixo
+  // inicial do buffer de RubberBand.
+  mMostrasDescartar = static_cast<int32_t>(mStretcher->getStartDelay());
   mActivo = true;
 }
 

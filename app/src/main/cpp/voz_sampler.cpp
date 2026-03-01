@@ -11,12 +11,9 @@ static constexpr float kPi = 3.14159265358979323846f;
 /// descontinuidade). 256 mostras a 48kHz = ~5.3ms.
 static constexpr int32_t kCrossfadeMinimo = 256;
 
-/// Crossfade mínimo cando TimeStretch está activo. RubberBand procesa
-/// por bloques FFT (tamaño 2048 por defecto, incremento 256). O crossfade
-/// ten que abarcar múltiples ventanas de análise para evitar
-/// descontinuidades de fase nos puntos de bucle.
-/// 4096 mostras a 48kHz = ~85ms = ~16 hops de procesamento.
-static constexpr int32_t kCrossfadeMinimoTimeStretch = 4096;
+/// 512 mostras a 48kHz = ~10.6ms. É o mínimo para que RubberBand
+/// non faga ruído de fase ao procesar o punto de bucle.
+static constexpr int32_t kCrossfadeMinimoTimeStretch = 512;
 
 /// Lookup Table (LUT) para crossfade equal-power (seno/coseno) en tempo real
 static constexpr int32_t kLutSize = 1024;
@@ -221,22 +218,28 @@ float VozSampler::lerMostraBuffer() {
   const size_t finBucle = mFinBucle.load(std::memory_order_relaxed);
   const bool bucleActivo = mBucleActivo.load(std::memory_order_relaxed);
   const int32_t cfUsuario = mLonxitudeCrossfade.load(std::memory_order_relaxed);
+  size_t lonxitudeBucle = finBucle > inicioBucle ? finBucle - inicioBucle : 0;
 
   // ── Crossfade: mesturar co audio da rexión equivalente no CICLO ANTERIOR
   // do bucle, NON coa rexión previa ao inicio do bucle (que pode conter
   // transitorios/ataque con contido espectral moi diferente, causando
   // artefactos audibles ao pasar por RubberBand).
-  size_t lonxitudeBucle = finBucle > inicioBucle ? finBucle - inicioBucle : 0;
   int32_t crossfadeMinimo =
       mTimeStretchActivo ? kCrossfadeMinimoTimeStretch : kCrossfadeMinimo;
-
-  // Limitar o crossfade para que NUNCA intente ler antes da mostra 0.
-  // Se inicioBucle é pequeno (ou 0), o crossfade tamén debe selo.
-  int32_t maxCrossfade =
-      static_cast<int32_t>(std::min(lonxitudeBucle / 2, inicioBucle));
-  int32_t crossfade =
-      std::min(cfUsuario > 0 ? cfUsuario : (bucleActivo ? crossfadeMinimo : 0),
-               maxCrossfade);
+  // Limitar o crossfade para que non sexa maior que a metade do bucle.
+  int32_t maxCrossfade = static_cast<int32_t>(lonxitudeBucle / 2);
+  int32_t crossfade = cfUsuario;
+  if (bucleActivo) {
+    if (mTimeStretchActivo) {
+      // No modo stretch, necesitamos un mínimo para evitar artefactos de fase.
+      // 0% agora será 512 mostras, que é audiblemente moi corto.
+      crossfade = std::max(crossfade, kCrossfadeMinimoTimeStretch);
+    } else if (crossfade <= 0) {
+      // No modo normal, usamos un mínimo anti-clic moi pequeno (1ms).
+      crossfade = std::max(crossfade, 48);
+    }
+  }
+  crossfade = std::min(crossfade, maxCrossfade);
 
   if (bucleActivo && crossfade > 0) {
     double dFinBucle = static_cast<double>(finBucle);
@@ -256,12 +259,13 @@ float VozSampler::lerMostraBuffer() {
       float gainOut = sEqPowerLutOut[idxLut];
       float gainIn = sEqPowerLutIn[idxLut];
 
-      // CLAVE: Ler do ciclo ANTERIOR do bucle (posición - lonxitudeBucle).
-      // Isto garante que o contido espectral do "in" é case idéntico
-      // ao do "out", evitando artefactos de fase en RubberBand.
-      mostra = mostra * gainOut +
-               lerInterpolada(mPosicion - static_cast<double>(lonxitudeBucle)) *
-                   gainIn;
+      // UNIFIED SEAMLESS BLEND:
+      // Mesturamos o final do bucle [fin-L, fin] co principio [start, start+L]
+      // para poder saltar directamente a [start+L] sen saltos de fase.
+      double posRelativaIn =
+          static_cast<double>(inicioBucle) + (mPosicion - inicioFade);
+
+      mostra = mostra * gainOut + lerInterpolada(posRelativaIn) * gainIn;
     }
   }
 
@@ -270,9 +274,16 @@ float VozSampler::lerMostraBuffer() {
 
   // Xestión do bucle
   if (bucleActivo && mPosicion >= static_cast<double>(finBucle)) {
+    // SALTO SEAMLESS: Saltamos a inicio + crossfade.
+    // Como o crossfade que remata en finBucle estivo mesturando co audio
+    // que empeza en inicioBucle, ao final do crossfade (en finBucle)
+    // o audio que escoitamos é EXACTAMENTE o que hai en inicioBucle +
+    // crossfade. Saltando aí evitamos o salto de fase de L mostras que causaba
+    // o clic.
+    double resto = std::fmod(mPosicion - static_cast<double>(finBucle),
+                             static_cast<double>(lonxitudeBucle));
     mPosicion = static_cast<double>(inicioBucle) +
-                std::fmod(mPosicion - static_cast<double>(finBucle),
-                          static_cast<double>(lonxitudeBucle));
+                static_cast<double>(crossfade) + resto;
   } else if (!bucleActivo &&
              mPosicion >= static_cast<double>(mLonxitudeMostra)) {
     // Fin da mostra sen bucle → inicia liberación

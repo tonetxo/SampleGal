@@ -3,6 +3,8 @@ package com.samplegal.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -140,12 +142,20 @@ fun PantallaSampler(
         }
     }
 
+    val scrollState = rememberScrollState()
+
     Column(
         modifier = modifier
             .fillMaxSize()
             .background(FondoPrincipal)
             .systemBarsPadding()
     ) {
+        // Envolvementos de scroll para a parte superior
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(scrollState)
+        ) {
         // ── 1. Título ─────────────────────────────────────────────────────────
         Text(
             text      = "SampleGal",
@@ -246,7 +256,7 @@ fun PantallaSampler(
             },
             modifier       = Modifier
                 .fillMaxWidth()
-                .weight(1f)
+                .height(200.dp) // Altura fixa para evitar que colapse no scroll
                 .padding(horizontal = 12.dp, vertical = 4.dp)
         )
 
@@ -428,11 +438,11 @@ fun PantallaSampler(
                         uncheckedTrackColor  = BordoSutil
                     )
                 )
-            }
+            } // Peche do Column (Timestretch)
+        } // Peche do Row (Controis de bucle)
+    } // Peche do Column scrollable
 
-        }
-
-        // ── 5. Teclado musical ────────────────────────────────────────────────
+        // ── 5. Teclado musical (Fixo abaixo) ──────────────────────────────────
         TecladoMusical(
             onNotaActivada    = { nota ->
                 if (motorActivo) MotorAudioNativo.reproducirNota(nota)
@@ -442,6 +452,6 @@ fun PantallaSampler(
             },
             modifier = Modifier.fillMaxWidth()
         )
-    }
-}
+    } // Peche do Column principal
+} // Peche da función PantallaSampler
 

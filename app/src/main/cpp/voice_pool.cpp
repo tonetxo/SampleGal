@@ -14,7 +14,18 @@ VozSampler *VoicePool::atoparVozLibre() {
 }
 
 VozSampler *VoicePool::atoparVozParaRoubar() {
-  // Prioridade: voces en ROUBANDO > LIBERANDO > calquera (voz 0 como fallback)
+  // Prioridade de roubo (de menor a maior impacto audible):
+  // 1. Voces xa LIBRE (deberían estar en silencio)
+  // 2. Voces en ROUBANDO (xa están sendo roubadas)
+  // 3. Voces en LIBERANDO (release en curso)
+  // 4. Voces en MANTEMENTO (sustain, menos perceptible)
+  // 5. Voces en DECAENDO
+  // 6. Voces en ATACANDO (evitar sempre que sexa posible)
+  
+  for (auto &voz : mVoces) {
+    if (voz.obterEstado() == EstadoVoz::LIBRE)
+      return &voz;
+  }
   for (auto &voz : mVoces) {
     if (voz.obterEstado() == EstadoVoz::ROUBANDO)
       return &voz;
@@ -23,6 +34,15 @@ VozSampler *VoicePool::atoparVozParaRoubar() {
     if (voz.obterEstado() == EstadoVoz::LIBERANDO)
       return &voz;
   }
+  for (auto &voz : mVoces) {
+    if (voz.obterEstado() == EstadoVoz::MANTEMENTO)
+      return &voz;
+  }
+  for (auto &voz : mVoces) {
+    if (voz.obterEstado() == EstadoVoz::DECAENDO)
+      return &voz;
+  }
+  // Fallback: calquera voz (incluíndo ATACANDO)
   return &mVoces[0];
 }
 

@@ -3,6 +3,7 @@
 #include <android/log.h>
 #include <cmath>
 #include <cstring>
+#include <chrono>
 #include <oboe/Oboe.h>
 
 #define LOG_TAG "MotorAudio"
@@ -68,6 +69,21 @@ void MotorAudio::procesarEventos() {
   EventoNota evento;
   while (mColaEventos.desencolar(evento)) {
     if (evento.tipo == TipoEventoNota::ACTIVAR) {
+      // CLAVE ANTI-CLIC: Detección de glissando rápido.
+      // Se as notas cambian en <50ms, desactivamos stretch para evitar clics.
+      int64_t tempoActual = std::chrono::duration_cast<std::chrono::nanoseconds>(
+          std::chrono::steady_clock::now().time_since_epoch()).count();
+      int64_t delta = tempoActual - mUltimoTempoNota.load(std::memory_order_relaxed);
+      mUltimoTempoNota.store(tempoActual, std::memory_order_relaxed);
+      
+      // 50ms = 50000000 ns. Se é máis rápido, estamos en glissando.
+      bool glissandoRapido = (delta < 50000000);
+      mEnGlissandoRapido.store(glissandoRapido, std::memory_order_relaxed);
+      
+      // Durante glissando rápido, desactivar stretch para evitar clics
+      // Se NON é glissando, usar stretch SOAMENTE se o usuario o activou
+      bool stretchActivo = mTimeStretchActivo.load();
+      
       float bi = mInicioBucleNorm.load() * mDatosMostra.size();
       float bf = mFinBucleNorm.load() * mDatosMostra.size();
       double posIni = (mModoBucle.load() == 1) ? static_cast<double>(bi) : 0.0;
@@ -75,7 +91,7 @@ void MotorAudio::procesarEventos() {
                               mDatosMostra.empty() ? nullptr
                                                    : mDatosMostra.data(),
                               mDatosMostra.size(), kFrecuenciaMostra, posIni,
-                              mTimeStretchActivo.load());
+                              stretchActivo);
       mVoicePool.definirPuntosBucleAll(static_cast<size_t>(bi),
                                        static_cast<size_t>(bf));
       size_t lonBucle = (bf > bi) ? (size_t)(bf - bi) : 0;

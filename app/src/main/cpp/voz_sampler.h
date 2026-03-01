@@ -118,8 +118,9 @@ private:
   static constexpr float kRouboDefecto = 0.010f;   // 10ms (suave anti-clic)
 
   /// Tamaño pre-alocado dos buffers de TimeStretch (non se fai resize no audio
-  /// thread)
-  static constexpr size_t kTsBufferTamano = 16384;
+  /// thread). R3 necesita buffers máis grandes: 32768 mostras para ~680ms
+  /// de buffer, permitindo pre-carga de 8192 mostras + procesamento continuo.
+  static constexpr size_t kTsBufferTamano = 32768;
 
   /// Pre-carga RubberBand alimentando mostras reais antes do primeiro render
   void preCargarTimeStretch();
@@ -148,13 +149,14 @@ private:
   bool mHpInicializado{false};
 
   // Fade-in inicial para evitar clics ao comezar TimeStretch
+  // ~43ms a 48kHz: tempo suficiente para que RubberBand estabilice
   int32_t mFadeInRestante{0};
-  static constexpr int32_t kFadeInDuracion = 1024;
+  static constexpr int32_t kFadeInDuracion = 2048;
 
   // Pitch shift suavizado para glissando (só modo TimeStretch)
   float mRatePitchSuavizado{1.0f};
   float mRatePitchObxectivo{1.0f};
-  float mRateSuavizadoPitch{0.02f}; // 0.01 = máis suave, 0.1 = máis directo
+  float mRateSuavizadoPitch{0.002f};
 };
 
 } // namespace samplegal

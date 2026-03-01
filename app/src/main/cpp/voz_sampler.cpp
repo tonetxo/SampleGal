@@ -29,42 +29,33 @@ void VozSampler::activar(int nota, float velocidade, const float *datosMostra,
   mVelocidade = velocidade;
   mFrecuencia = notaAFrecuencia(nota);
   mNotaActual = nota;
-  mDatosMostra = datosMostra;
-  mLonxitudeMostra = lonxitudeMostra;
-
-  // O inicio aplícase desde o parámetro, permitindo respectar o modo bucle.
-  mPosicion = posicionInicial;
+  
+  // CLAVE ANTI-CLIC: Se hai nota pendente, NON actualizar a mostra aínda.
+  // Manter a mostra anterior ata que o envelope chegue a 0.
+  // Isto evita que RubberBand teña que pre-cargar datos novos abruptamente.
+  if (mNotaPendente == -1) {
+    mDatosMostra = datosMostra;
+    mLonxitudeMostra = lonxitudeMostra;
+    mPosicion = posicionInicial;
+  }
+  // Se hai nota pendente, a mostra actualizarase cando se active a nova nota
 
   // Calcular incremento de posición para pitch (ratio de resampling)
-  // A mostra está gravada a frecuenciaMostra con nota base MIDI 60 (Do4, 261.63
-  // Hz)
   static constexpr float kFrecBase = 261.63f;
   mIncremento = static_cast<double>(mFrecuencia) / kFrecBase;
 
-  // Configurar envelope cos parámetros ACTUAIS (non os por defecto)
+  // Configurar envelope cos parámetros ACTUAIS
   mEnvelope.configurar(mAtaqueActual, mDecayActual, mSustainActual,
                        mReleaseActual, kRouboDefecto,
                        static_cast<float>(mFrecuenciaMostra));
 
   // Configurar timestretch se está activo
   if (mTimeStretchActivo.load(std::memory_order_relaxed)) {
-    // Configurar a instancia de RubberBand se non existe aínda
     mTimeStretch.configurar(frecuenciaMostra);
-
-    // CLAVE ANTI-CLIC: Voice Stealing Phase Reset.
-    // Cando unha voz é roubada ("stealing") por unha nova nota con diferente
-    // audio, debemos forzar a RubberBand a reiniciar o seu phase vocoder
-    // (descartando os buffers internos) chamando a reiniciar(). Se omitimos
-    // isto, RubberBand tenta suavizar o paso entre a mostra antiga e a nova, o
-    // cal causa un artefacto/clic enorme. Como esta chamada está no
-    // "activar()", a voz anterior xa rematou o seu fade-out de roubo.
     mTimeStretch.activar(true);
 
-    // Gardar o rate obxectivo para suavizar no render e aplicalo xa
-    // inicialmente
+    // Gardar o rate obxectivo para suavizar no render
     mRatePitchObxectivo = static_cast<float>(mIncremento);
-    mTimeStretch.definirRate(mRatePitchObxectivo);
-    mRatePitchSuavizado = mRatePitchObxectivo;
 
     // Inicializar fade-in para evitar clics iniciais
     mFadeInRestante = kFadeInDuracion;
@@ -74,27 +65,26 @@ void VozSampler::activar(int nota, float velocidade, const float *datosMostra,
     mHpZ1 = 0.0f;
     mHpInicializado = false;
 
-    // Resetar o buffer de saída - a pre-carga encherao con datos da nova nota
-    mTsSaidaLonxitude = 0;
-    mTsIndiceSaida = 0;
-
     // IMPORTANTE: No modo TimeStretch, a mostra lée a velocidade normal (1.0)
-    // O pitch shift fao RubberBand, non o resampling
     mIncremento = 1.0;
 
-    // CLAVE ANTI-CLIC: Pre-cargar RubberBand con mostras reais
-    // para que retrieve() teña datos desde o primeiro frame.
-    preCargarTimeStretch();
+    // CLAVE: Non pre-cargar se xa hai datos no buffer (transición suave)
+    // Só pre-cargar na primeira nota
+    if (mTsSaidaLonxitude == 0 && mTsIndiceSaida == 0) {
+      preCargarTimeStretch();
+    }
+    
+    // Restaurar o release orixinal (puido ser modificado por roubar())
+    mEnvelope.configurar(mAtaqueActual, mDecayActual, mSustainActual,
+                         mReleaseActual, kRouboDefecto,
+                         static_cast<float>(mFrecuenciaMostra));
   } else {
     mTimeStretch.activar(false);
     mRatePitchSuavizado = 1.0f;
     mRatePitchObxectivo = 1.0f;
   }
 
-  // CLAVE RACE CONDITION: disparar o envelope SOAMENTE CANDO A VOZ ESTA
-  // TOTALMENTE LISTA. Se o facemos ao principio de activar(), o fío de audio
-  // podería comezar a chamar a render() e acceder a RubberBand mentres o fío
-  // da UI aínda está executando preCargarTimeStretch(), causando clics brutais.
+  // Disparar o envelope
   mEnvelope.gatillo(true);
 }
 
@@ -115,8 +105,13 @@ void VozSampler::roubar(int nota, float velocidade, const float *datosMostra,
     activar(nota, velocidade, datosMostra, lonxitudeMostra, frecuenciaMostra,
             posicionInicial);
   } else {
-    // Iniciar o fade-out rápido (voice stealing)
-    mEnvelope.roubar();
+    // CLAVE ANTI-CLIC: Durante glissando rápido, usar release MUI longo (~100ms)
+    // para que as notas se solapen suavemente. O envelope da nota anterior
+    // desvanece mentres a nova nota está en espera.
+    mEnvelope.configurar(mAtaqueActual, mDecayActual, mSustainActual,
+                         0.1f, // Release longo para glissando
+                         kRouboDefecto,
+                         static_cast<float>(mFrecuenciaMostra));
   }
 }
 
@@ -273,11 +268,13 @@ void VozSampler::preCargarTimeStretch() {
     return;
 
   int32_t totalPreFill = 0;
-  constexpr int32_t kMinMostrasPreFill = 4096; // Mínimo para evitar underrun
+  // R3 necesita máis pre-carga que R2: ~8192 mostras para evitar underrun
+  // durante as transicións rápidas (glissando).
+  constexpr int32_t kMinMostrasPreFill = 8192;
 
   // Alimentar RubberBand con varias rondas de mostras reais para
   // que teña datos procesados dispoñibles desde o primeiro callback.
-  for (int ronda = 0; ronda < 16 && totalPreFill < kMinMostrasPreFill; ++ronda) {
+  for (int ronda = 0; ronda < 32 && totalPreFill < kMinMostrasPreFill; ++ronda) {
     int32_t requiridas = std::max(0, mTimeStretch.obterMostrasRequeridas());
     if (requiridas <= 0) {
       // RubberBand non necesita entrada; recuperar o que teña
@@ -338,8 +335,12 @@ void VozSampler::render(float *bufferSaida, int32_t numFotogramas) {
       // Se non hai mostras dispoñibles, tentar obter máis
       if (dispoñibles <= 0) {
         // CLAVE ANTI-CLIC: Se hai nota pendente, activar agora que o buffer
-        // se baleirou. Isto asegura que non hai mestura de audio de dúas notas.
+        // se baleirou. Actualizar a mostra e posición ANTES de pre-cargar.
         if (mNotaPendente != -1) {
+          mDatosMostra = mDatosMostraPendente;
+          mLonxitudeMostra = mLonxitudeMostraPendente;
+          mPosicion = mPosicionPendente;
+          
           activar(mNotaPendente, mVelocidadePendente, mDatosMostraPendente,
                   mLonxitudeMostraPendente, mFrecuenciaMostraPendente,
                   mPosicionPendente);

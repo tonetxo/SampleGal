@@ -15,34 +15,27 @@ void TimeStretch::configurar(int32_t frecuenciaMostra) {
   }
   mFrecuenciaMostra = frecuenciaMostra;
 
-  // RubberBand R2 (Faster) engine.
+  // RubberBand R3 (Finer) engine - MAIOR CALIDADE para transicións rápidas.
   //
-  // NOTA: Cambiamos ao motor R2 (Faster) porque R3 é demasiado pesado
-  // para o fío de audio deste hardware, causando clics de CPU.
+  // R3 usa un algoritmo máis preciso que R2, especialmente para:
+  //   - Transicións rápidas entre notas (glissando)
+  //   - Material complexo con moitos transitorios
+  //   - Menos artefactos de fase entre bloques FFT
   //
-  // Opcións seleccionadas (baseadas na análise do código fonte de R2):
+  // Opcións seleccionadas para R3:
   //
-  //   - PitchHighSpeed (defecto, 0x0): O pitch non cambia durante a nota,
-  //     non necesitamos HighConsistency (que engade CPU extra a ratio 1.0).
+  //   - OptionEngineFiner: Motor R3 de alta calidade (máis CPU pero mellor)
   //
-  //   - TransientsSmooth: Desactiva os resets de fase nos transitorios.
-  //     Sen isto, StretchCalculator detecta transitorios (incluído o crossfade
-  //     no bucle) e forza phase resets que producen clics.
+  //   - OptionTransientsSmooth: Preserva mellor os transitorios sen
+  //     introducir artefactos de "smearing" temporal.
   //
-  //   - PhaseIndependent: Desactiva o seguimento de fase laminar entre bins
-  //     (modifyChunk L763). O modo laminar (defecto) tenta manter relacións
-  //     de fase entre bins veciños, pero na transición do crossfade do bucle
-  //     esas relacións rompen, causando artefactos. PhaseIndependent procesa
-  //     cada bin independentemente, o que é máis robusto ante o crossfade.
+  //   - OptionPhaseIndependent: Evita problemas de fase no crossfade do bucle.
   //
-  //   - NON usar SmoothingOn: R2Stretcher.cpp L508-514 mostra que duplica
-  //     o tamaño da ventana FFT (aWindowSize * 2), o que incrementa a
-  //     latencia e "espalma" (smear) os transitorios, convertendo o crossfade
-  //     do bucle nun artefacto audible.
+  //   - OptionPitchHighConsistency: Máis precisión no pitch shift.
   //
   RubberBand::RubberBandStretcher::Options options =
       RubberBand::RubberBandStretcher::OptionProcessRealTime |
-      RubberBand::RubberBandStretcher::OptionEngineFaster |
+      RubberBand::RubberBandStretcher::OptionEngineFiner |
       RubberBand::RubberBandStretcher::OptionTransientsSmooth |
       RubberBand::RubberBandStretcher::OptionPhaseIndependent |
       RubberBand::RubberBandStretcher::OptionPitchHighConsistency;

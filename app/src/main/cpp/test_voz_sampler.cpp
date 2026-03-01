@@ -40,7 +40,7 @@ TEST(VozSamplerTest, BucleActivoConCrossfade) {
   std::vector<float> inBuffer(200, 1.0f); // 200 mostras constantes
 
   sampler.definirPuntosBucle(20, 80); // Lóxica activa o bucle internamente
-  sampler.definirCrossfade(10);
+  sampler.definirCrossfade(0.1f);
   sampler.activar(60, 1.0f, inBuffer.data(), inBuffer.size(), 48000, 0.0);
 
   float outBuffer[400] = {0};

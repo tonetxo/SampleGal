@@ -94,9 +94,7 @@ void MotorAudio::procesarEventos() {
           mDatosMostra.size(), kFrecuenciaMostra, posIni, stretchActivo);
       mVoicePool.definirPuntosBucleAll(static_cast<size_t>(bi),
                                        static_cast<size_t>(bf));
-      size_t lonBucle = (bf > bi) ? (size_t)(bf - bi) : 0;
-      mVoicePool.definirCrossfadeAll(
-          static_cast<int32_t>(mCrossfadeNorm.load() * lonBucle));
+      mVoicePool.definirCrossfadeAll(mCrossfadeNorm.load());
     } else {
       mVoicePool.notaDesactivada(evento.nota);
     }

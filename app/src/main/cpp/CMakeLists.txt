@@ -30,6 +30,10 @@ add_library(
     motor_audio.cpp
     voz_sampler.h
     voz_sampler.cpp
+    voice_pool.h
+    voice_pool.cpp
+    envelope.h
+    envelope.cpp
     gravacion.h
     gravacion.cpp
     timestretch.h

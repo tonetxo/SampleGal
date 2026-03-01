@@ -1,4 +1,5 @@
 #pragma once
+#include "envelope.h"
 #include "timestretch.h"
 #include <atomic>
 #include <vector>
@@ -6,14 +7,7 @@
 namespace samplegal {
 
 /// Estado dunha voz individual (ADSR completo)
-enum class EstadoVoz {
-  LIBRE,
-  ATACANDO,
-  DECAENDO,
-  MANTEMENTO,
-  LIBERANDO,
-  ROUBANDO
-};
+using EstadoVoz = EstadoEnvelope;
 
 /**
  * VozSampler: reproduce un buffer PCM float32 cargado externamente.
@@ -42,14 +36,11 @@ public:
 
   bool estaActiva() const;
   int obterNota() const { return mNotaActual; }
-  EstadoVoz obterEstado() const { return mEstado; }
+  EstadoVoz obterEstado() const { return mEnvelope.obterEstado(); }
 
   /// Forza a voz a LIBRE inmediatamente (sen fade-out). Usar só dende o fío de
   /// audio.
-  void forzarLibre() {
-    mEstado = EstadoVoz::LIBRE;
-    mEnvelope = 0.0f;
-  }
+  void forzarLibre() { mEnvelope.forzarLibre(); }
 
   /** Devolve a posición de lectura normalizada (0.0 - 1.0) respecto á mostra */
   float obterPosicionRelativa() const {
@@ -84,8 +75,6 @@ private:
   // Reproduce a seguinte mostra do buffer cargado (con resampling e crossfade)
   float lerMostraBuffer();
 
-  EstadoVoz mEstado{EstadoVoz::LIBRE};
-
   // Parámetros de nota
   int mNotaActual{-1};
   float mFrecuencia{440.0f};
@@ -112,15 +101,14 @@ private:
   // Crossfade regulable (en mostras, 0 = sen crossfade)
   std::atomic<int32_t> mLonxitudeCrossfade{0};
 
-  // ADSR envelope
-  float mEnvelope{0.0f};
-  float mNivelSustain{0.8f}; // nivel de sustain (0.0 - 1.0)
+  // Envelope ADSR
+  Envelope mEnvelope;
 
-  // Rates por mostra (calculadas a partir dos tempos en segundos)
-  float mRateAtaque{0.0f};  // incremento por mostra durante Attack
-  float mRateDecay{0.0f};   // decremento por mostra durante Decay
-  float mRateRelease{0.0f}; // decremento por mostra durante Release
-  float mRateRoubo{0.0f};   // decremento por mostra para voice-steal
+  // Parámetros ADSR actuais (gardados para usalos en activar/roubar)
+  float mAtaqueActual{kAtaqueDefecto};
+  float mDecayActual{kDecayDefecto};
+  float mSustainActual{kSustainDefecto};
+  float mReleaseActual{kReleaseDefecto};
 
   // Valores por defecto (en segundos)
   static constexpr float kAtaqueDefecto = 0.005f;  // 5ms
@@ -128,6 +116,13 @@ private:
   static constexpr float kSustainDefecto = 0.8f;   // 80%
   static constexpr float kReleaseDefecto = 0.015f; // 15ms
   static constexpr float kRouboDefecto = 0.010f;   // 10ms (suave anti-clic)
+
+  /// Tamaño pre-alocado dos buffers de TimeStretch (non se fai resize no audio
+  /// thread)
+  static constexpr size_t kTsBufferTamano = 16384;
+
+  /// Pre-carga RubberBand alimentando mostras reais antes do primeiro render
+  void preCargarTimeStretch();
 
   // Datos pendentes para voice-stealing suave
   int mNotaPendente{-1};
@@ -140,12 +135,15 @@ private:
   // TimeStretch WSOLA para pitch shift con preservación de duración
   TimeStretch mTimeStretch;
   std::atomic<bool> mTimeStretchActivo{false};
-  std::vector<float> mTsBufferEntrada; // buffer temporal de entrada para
-                                       // RubberBand (pre-alocado)
-  std::vector<float>
-      mTsBufferSaida; // buffer de saída procesado por RubberBand (pre-alocado)
-  int32_t mTsIndiceSaida{0};    // índice de lectura no buffer de saída
-  int32_t mTsSaidaLonxitude{0}; // número de mostras válidas no buffer de saída
+  std::vector<float> mTsBufferEntrada; // pre-alocado no constructor
+  std::vector<float> mTsBufferSaida;   // pre-alocado no constructor
+  int32_t mTsIndiceSaida{0};
+  int32_t mTsSaidaLonxitude{0};
+  float mUltimaMostraValida{0.0f}; // para last-sample-hold en shortfalls
+
+  // Buffer pre-asignado para o envelope (evitar malloc no audio thread)
+  static constexpr int32_t kMaxFotogramas = 1024;
+  float mEnvelopeBuffer[kMaxFotogramas];
 
   // High-pass filter (DC blocker) para eliminar DC offset de RubberBand
   // y[n] = x[n] - x[n-1] + R * y[n-1],  R = 0.995 → corte ~38 Hz a 48 kHz
@@ -155,9 +153,6 @@ private:
 
   // Fade-in inicial para evitar clics ao comezar TimeStretch
   int32_t mFadeInRestante{0};
-  /// ~20ms a 48kHz: tempo suficiente para que RubberBand estabilice
-  /// o novo pitch scale tras cambiar de nota, especialmente con
-  /// ADSR rápido e glissando.
   static constexpr int32_t kFadeInDuracion = 1024;
 
   // Pitch shift suavizado para glissando (só modo TimeStretch)

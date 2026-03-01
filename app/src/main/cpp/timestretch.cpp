@@ -44,7 +44,8 @@ void TimeStretch::configurar(int32_t frecuenciaMostra) {
       RubberBand::RubberBandStretcher::OptionProcessRealTime |
       RubberBand::RubberBandStretcher::OptionEngineFaster |
       RubberBand::RubberBandStretcher::OptionTransientsSmooth |
-      RubberBand::RubberBandStretcher::OptionPhaseIndependent;
+      RubberBand::RubberBandStretcher::OptionPhaseIndependent |
+      RubberBand::RubberBandStretcher::OptionPitchHighConsistency;
 
   mStretcher = std::make_unique<RubberBand::RubberBandStretcher>(
       mFrecuenciaMostra, 1, options, 1.0, 1.0);

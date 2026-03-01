@@ -74,7 +74,7 @@ void VozSampler::activar(int nota, float velocidade, const float *datosMostra,
     mHpZ1 = 0.0f;
     mHpInicializado = false;
 
-    // Resetar índices do buffer de saída (sen tocar a memoria, xa pre-alocada)
+    // Resetar o buffer de saída - a pre-carga encherao con datos da nova nota
     mTsSaidaLonxitude = 0;
     mTsIndiceSaida = 0;
 
@@ -115,7 +115,7 @@ void VozSampler::roubar(int nota, float velocidade, const float *datosMostra,
     activar(nota, velocidade, datosMostra, lonxitudeMostra, frecuenciaMostra,
             posicionInicial);
   } else {
-    // Iniciar o fade-out rápido
+    // Iniciar o fade-out rápido (voice stealing)
     mEnvelope.roubar();
   }
 }
@@ -330,33 +330,22 @@ void VozSampler::render(float *bufferSaida, int32_t numFotogramas) {
   if (mTimeStretchActivo.load(std::memory_order_relaxed) &&
       mTimeStretch.estaActivo()) {
     
-    // CLAVE ADSR: Procesar o envelope PRIMEIRO para todos os fotogramas.
-    // Isto asegura que o ADSR avance correctamente independentemente da
-    // latencia de RubberBand. Usamos buffer pre-asignado para evitar malloc.
-    int32_t limite = std::min(numFotogramas, kMaxFotogramas);
-    for (int32_t i = 0; i < limite; ++i) {
-      mEnvelopeBuffer[i] = mEnvelope.procesar();
-      
-      // Verificar transición de nota durante o procesamento do envelope
-      if (mEnvelope.obterEstado() == EstadoVoz::LIBRE && mNotaPendente != -1) {
-        activar(mNotaPendente, mVelocidadePendente, mDatosMostraPendente,
-                mLonxitudeMostraPendente, mFrecuenciaMostraPendente,
-                mPosicionPendente);
-        mNotaPendente = -1;
-        mFadeInRestante = kFadeInDuracion;
-        // Reiniciar o envelope para a nova nota
-        mEnvelopeBuffer[i] = 0.0f; // Transición suave
-      }
-    }
-    
-    // Agora procesar as mostras de RubberBand
     int32_t mostrasXeradas = 0;
     
     while (mostrasXeradas < numFotogramas) {
       int32_t dispoñibles = mTsSaidaLonxitude - mTsIndiceSaida;
       
+      // Se non hai mostras dispoñibles, tentar obter máis
       if (dispoñibles <= 0) {
-        // Non hai mostras dispoñibles, tentar obter máis
+        // CLAVE ANTI-CLIC: Se hai nota pendente, activar agora que o buffer
+        // se baleirou. Isto asegura que non hai mestura de audio de dúas notas.
+        if (mNotaPendente != -1) {
+          activar(mNotaPendente, mVelocidadePendente, mDatosMostraPendente,
+                  mLonxitudeMostraPendente, mFrecuenciaMostraPendente,
+                  mPosicionPendente);
+          mNotaPendente = -1;
+        }
+        
         mTsSaidaLonxitude = 0;
         mTsIndiceSaida = 0;
         
@@ -386,12 +375,12 @@ void VozSampler::render(float *bufferSaida, int32_t numFotogramas) {
         
         dispoñibles = mTsSaidaLonxitude;
         
-        // Se aínda non hai mostras, usar last-sample-hold
+        // Se aínda non hai mostras, usar last-sample-hold con envelope
         if (dispoñibles <= 0) {
           for (int32_t i = mostrasXeradas; i < numFotogramas; ++i) {
+            float env = mEnvelope.procesar();
             mUltimaMostraValida *= 0.995f;
-            float envVal = (i < limite) ? mEnvelopeBuffer[i] : 0.0f;
-            float mostra = mUltimaMostraValida * envVal * mVelocidade;
+            float mostra = mUltimaMostraValida * env * mVelocidade;
             bufferSaida[i * 2] += mostra;
             bufferSaida[i * 2 + 1] += mostra;
           }
@@ -404,6 +393,7 @@ void VozSampler::render(float *bufferSaida, int32_t numFotogramas) {
       int32_t copiar = std::min(dispoñibles, numFotogramas - mostrasXeradas);
       
       for (int32_t i = 0; i < copiar; ++i) {
+        float env = mEnvelope.procesar();
         float mostraRubber = mTsBufferSaida[mTsIndiceSaida + i];
         
         // Filtro DC-blocking
@@ -429,8 +419,7 @@ void VozSampler::render(float *bufferSaida, int32_t numFotogramas) {
         }
         
         int32_t idx = mostrasXeradas + i;
-        float envVal = (idx < limite) ? mEnvelopeBuffer[idx] : 0.0f;
-        float mostra = mostraRubber * fadeInGain * envVal * mVelocidade;
+        float mostra = mostraRubber * fadeInGain * env * mVelocidade;
         mUltimaMostraValida = mostra;
         
         bufferSaida[idx * 2] += mostra;

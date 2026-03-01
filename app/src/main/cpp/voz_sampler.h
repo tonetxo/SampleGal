@@ -141,10 +141,6 @@ private:
   int32_t mTsSaidaLonxitude{0};
   float mUltimaMostraValida{0.0f}; // para last-sample-hold en shortfalls
 
-  // Buffer pre-asignado para o envelope (evitar malloc no audio thread)
-  static constexpr int32_t kMaxFotogramas = 1024;
-  float mEnvelopeBuffer[kMaxFotogramas];
-
   // High-pass filter (DC blocker) para eliminar DC offset de RubberBand
   // y[n] = x[n] - x[n-1] + R * y[n-1],  R = 0.995 → corte ~38 Hz a 48 kHz
   float mHpX1{0.0f}; // entrada anterior (x[n-1])

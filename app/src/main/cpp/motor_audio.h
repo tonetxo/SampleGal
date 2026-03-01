@@ -59,6 +59,9 @@ public:
   bool inicializar();
   void liberar();
   bool estaInicializado() const { return mInicializado; }
+  bool estaMostraPendente() const {
+    return mHaiMostraPendente.load(std::memory_order_acquire);
+  }
 
   void notaActivada(int nota);
   void notaDesactivada(int nota);

@@ -110,7 +110,7 @@ fun PantallaSampler(
         while (motorActivo) {
             nivelVU.floatValue        = MotorAudioNativo.nivelVU()
             posicionActual.floatValue = MotorAudioNativo.obterPosicionReproducion()
-            estaGravandoSaida         = MotorAudioNativo.estaGravandoSalida()
+            estaGravandoSaida         = MotorAudioNativo.estaGravandoSaida()
             delay(50L)
         }
         nivelVU.floatValue        = 0f
@@ -177,8 +177,14 @@ fun PantallaSampler(
                     if (estaGravando) {
                         MotorAudioNativo.deterGravacion()
                         estaGravando = false
-                        // IMPORTANTE: delay para dar tempo ao fío de audio de C++ a procesar e poñer mMostraPendente en mDatosMostra
-                        delay(200L) 
+                        
+                        // Sincronización robusta: agardamos a que o motor procese a mostra (timeout 2s)
+                        var intentos = 0
+                        while (MotorAudioNativo.estaMostraPendente() && intentos < 40) {
+                            delay(50L)
+                            intentos++
+                        }
+                        
                         val novaMostra = MotorAudioNativo.obterDatosMostra()
                         if (novaMostra != null && novaMostra.isNotEmpty()) {
                             datosMostra = novaMostra
@@ -196,12 +202,12 @@ fun PantallaSampler(
                     }
                 }
             },
-            estaGravandoSalida = estaGravandoSaida,
-            onToggleGravacionSalida = {
+            estaGravandoSaida = estaGravandoSaida,
+            onToggleGravacionSaida = {
                 if (estaGravandoSaida) {
-                    MotorAudioNativo.deterGravacionSalida()
+                    MotorAudioNativo.deterGravacionSaida()
                     estaGravandoSaida = false
-                    val datos = MotorAudioNativo.obterDatosGravacionSalida()
+                    val datos = MotorAudioNativo.obterDatosGravacionSaida()
                     if (datos != null) {
                         com.samplegal.utils.GravadorWav.gardarWav(contexto, datos)
                     }
@@ -210,7 +216,7 @@ fun PantallaSampler(
                         MotorAudioNativo.inicializar()
                         motorActivo = true
                     }
-                    MotorAudioNativo.iniciarGravacionSalida()
+                    MotorAudioNativo.iniciarGravacionSaida()
                     estaGravandoSaida = true
                 }
             },

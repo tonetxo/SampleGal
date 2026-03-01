@@ -40,6 +40,14 @@ JNIEXPORT jboolean JNICALL Java_com_samplegal_MotorAudioNativo_estaInicializado(
   return gMotor->estaInicializado() ? JNI_TRUE : JNI_FALSE;
 }
 
+JNIEXPORT jboolean JNICALL
+Java_com_samplegal_MotorAudioNativo_estaMostraPendente(JNIEnv * /*env*/,
+                                                       jobject /*obj*/) {
+  if (!gMotor)
+    return JNI_FALSE;
+  return gMotor->estaMostraPendente() ? JNI_TRUE : JNI_FALSE;
+}
+
 // ── Reprodución
 // ───────────────────────────────────────────────────────────────
 
@@ -74,29 +82,29 @@ JNIEXPORT void JNICALL Java_com_samplegal_MotorAudioNativo_deterGravacion(
 // ────────────────────────────────────────────────
 
 JNIEXPORT void JNICALL
-Java_com_samplegal_MotorAudioNativo_iniciarGravacionSalida(JNIEnv * /*env*/,
-                                                           jobject /*obj*/) {
+Java_com_samplegal_MotorAudioNativo_iniciarGravacionSaida(JNIEnv * /*env*/,
+                                                          jobject /*obj*/) {
   if (gMotor)
     gMotor->iniciarGrabacionSalida();
 }
 
-JNIEXPORT void JNICALL Java_com_samplegal_MotorAudioNativo_deterGravacionSalida(
+JNIEXPORT void JNICALL Java_com_samplegal_MotorAudioNativo_deterGravacionSaida(
     JNIEnv * /*env*/, jobject /*obj*/) {
   if (gMotor)
     gMotor->deterGrabacionSalida();
 }
 
 JNIEXPORT jboolean JNICALL
-Java_com_samplegal_MotorAudioNativo_estaGravandoSalida(JNIEnv * /*env*/,
-                                                       jobject /*obj*/) {
+Java_com_samplegal_MotorAudioNativo_estaGravandoSaida(JNIEnv * /*env*/,
+                                                      jobject /*obj*/) {
   if (!gMotor)
     return JNI_FALSE;
   return gMotor->estaGrabandoSalida() ? JNI_TRUE : JNI_FALSE;
 }
 
 JNIEXPORT jfloatArray JNICALL
-Java_com_samplegal_MotorAudioNativo_obterDatosGravacionSalida(JNIEnv *env,
-                                                              jobject /*obj*/) {
+Java_com_samplegal_MotorAudioNativo_obterDatosGravacionSaida(JNIEnv *env,
+                                                             jobject /*obj*/) {
   if (!gMotor)
     return nullptr;
   const float *datos = nullptr;

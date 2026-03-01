@@ -21,6 +21,9 @@ object MotorAudioNativo {
     /** Indica se o motor está inicializado e con fluxos abertos */
     external fun estaInicializado(): Boolean
 
+    /** Indica se hai unha transferencia de mostra PCM en curso ao fío de audio */
+    external fun estaMostraPendente(): Boolean
+
     // ── Reprodución ───────────────────────────────────────────────────────────
 
     /** Activa a nota MIDI indicada (0–127) */
@@ -40,16 +43,16 @@ object MotorAudioNativo {
     // ── Gravación de Saída (Debug) ────────────────────────────────────────────
 
     /** Inicia a captura do audio final mezclado (post-stretch) */
-    external fun iniciarGravacionSalida()
+    external fun iniciarGravacionSaida()
 
     /** Detén a captura de saída */
-    external fun deterGravacionSalida()
+    external fun deterGravacionSaida()
 
     /** Indica se o motor está capturando a saída */
-    external fun estaGravandoSalida(): Boolean
+    external fun estaGravandoSaida(): Boolean
 
     /** Devolve os datos da última captura de saída como FloatArray */
-    external fun obterDatosGravacionSalida(): FloatArray?
+    external fun obterDatosGravacionSaida(): FloatArray?
 
     // ── Parámetros ────────────────────────────────────────────────────────────
 

@@ -49,8 +49,8 @@ fun BarraSuperior(
     onToggleMotor:     () -> Unit,
     onCortar:          () -> Unit,
     onToggleGravacion: () -> Unit,
-    onToggleGravacionSalida: () -> Unit = {},
-    estaGravandoSalida: Boolean = false,
+    onToggleGravacionSaida: () -> Unit = {},
+    estaGravandoSaida: Boolean = false,
     onAbrirFicheiro:   () -> Unit,
     onReproducir:      () -> Unit,
     estaDecodificando: Boolean = false,
@@ -154,18 +154,24 @@ fun BarraSuperior(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .size(36.dp)
-                    .graphicsLayer(alpha = if (estaGravandoSalida) recAlpha else 1f)
+                    .graphicsLayer(alpha = if (estaGravandoSaida) recAlpha else 1f)
+                    .clip(RoundedCornerShape(8.dp))
                     .background(
-                        if (estaGravandoSalida) AcentoBrillante.copy(alpha = 0.3f) else Color.Transparent,
-                        shape = RoundedCornerShape(4.dp)
+                        if (estaGravandoSaida) AcentoBrillante.copy(alpha = 0.3f) else Color.Transparent,
+                        RoundedCornerShape(8.dp)
                     )
-                    .clip(RoundedCornerShape(4.dp))
-                    .clickable(onClick = onToggleGravacionSalida)
+                    .border(
+                        1.dp,
+                        if (estaGravandoSaida) AcentoBrillante else Color.Transparent,
+                        RoundedCornerShape(8.dp)
+                    )
+                    .clickable(onClick = onToggleGravacionSaida)
+                    .padding(8.dp)
             ) {
                 Icon(
-                    imageVector = if (estaGravandoSalida) Icons.Default.Stop else Icons.Default.RadioButtonChecked,
-                    contentDescription = "Rec Out",
-                    tint = if (estaGravandoSalida) AcentoBrillante else TextoSecundario 
+                    imageVector = if (estaGravandoSaida) Icons.Default.Stop else Icons.Default.RadioButtonChecked,
+                    contentDescription = "Gravación Saída",
+                    tint = if (estaGravandoSaida) AcentoBrillante else TextoSecundario
                 )
             }
 

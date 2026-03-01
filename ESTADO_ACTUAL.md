@@ -1,6 +1,5 @@
-# ESTADO ACTUAL DO PROXECTO: SampleGal
-
-*Data da actualización: febreiro de 2026*
+# Estado Actual - SampleGal
+**Data: 1 de marzo de 2026**
 
 ## Resumo
 SampleGal é un sampler musical en desenvolvemento nativo para Android (Kotlin + C++). O seu obxectivo é ofrecer carga de mostras, control de envolventes (ADSR), bucles (loops) e modificación do ton (pitch-shifting) con preservación da duración da mostra.
@@ -9,8 +8,17 @@ SampleGal é un sampler musical en desenvolvemento nativo para Android (Kotlin +
 1. **Motor de Audio Nativo (Oboe/C++)**: A aplicación usa a API de baixo nivel Oboe para renderizar audio estéreo en tempo real sen latencia.
 2. **Control MIDI (Polyphony)**: A clase `MotorAudio` xestiona de forma dinámica un pool de voces (`VozSampler`) para permitir tocar acordes con distintas velocidades.
 3. **Mestura e ADSR**: O son interpólase mentres se calcula cun envolvente ADSR suave que xestiona o ataque e decaída dos sons ao premer/soltar o teclado.
-4. **Looping e Crossfade Sen Clics**: O sistema permite definir puntos de bucle (Loop Start / Loop End). Ao chegar ao final do bucle, execútase un *Equal-Gain Crossfade* lineal co audio previo ao punto de inicio, garantindo unha transición 100% continua sen clics nin Modulación de Amplitude.
-5. **Pitch-Shifting con preservación temporal (RubberBand)**: Integrado o estándar da industria **RubberBand**. Optimizado para Android móbil usando o motor R2 (Faster) e desactivando o suavizado, garantindo o cumprimento dos prazos reais de CPU sen under-runs.
+4. **Looping e Crossfade Sen Clics**: O sistema permite definir puntos de bucle (Loop Start / Loop End). Ao chegar ao final do bucle, execútase
+    - Equal-Gain Crossfade (v2) para bucles sen clics.
+    - RubberBand R2 (Faster engine) para pitch shift sen cambio de tempo.
+    - Arquitectura **Ping-Pong** para TimeStretch (manexo de latencia e transicións suaves).
+    - **Seguridade en Tempo Real**: Eliminadas alocacións de memoria (malloc) no fío de audio mediante pre-alocación controlada.
+    - **Sincronización Robusta**: Implementada comunicación non bloqueante entre JNI e o fío de audio para carga de mostras.
+un *Equal-Gain Crossfade* lineal co audio previo ao punto de inicio, garantindo unha transición 100% continua sen clics nin Modulación de Amplitude.
+5. **Pitch-Shifting con preservación temporal (RubberBand)**: Integrado o estándar da industria **RubberBand**. Optimizado para Android móbil usando o motor R2 (Faster)
+    - Nomenclatura unificada en Galego (Gravación/Saída) en toda a capa nativa e UI.
+    - UI sincronizada co motor mediante banderas atómicas (eliminados `delay` harcodeados).
+e desactivando o suavizado, garantindo o cumprimento dos prazos reais de CPU sen under-runs.
 6. **Interface Gráfica (Jetpack Compose)**: Interface limpa con visor de forma de onda, controis superiores compactos e botóns de gravación estéreo de saída (REC OUT) para depuración.
 
 ## Problemas Coñecidos (Bugs Activos)

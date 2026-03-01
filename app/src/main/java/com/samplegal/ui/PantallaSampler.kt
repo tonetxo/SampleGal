@@ -15,6 +15,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
+import android.content.res.Configuration
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.samplegal.MotorAudioNativo
@@ -40,6 +42,16 @@ fun PantallaSampler(
 ) {
     val contexto = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
+    
+    val configuracion = LocalConfiguration.current
+    val esLandscape = configuracion.orientation == Configuration.ORIENTATION_LANDSCAPE
+
+    // ── Teclas do piano ──
+    // Retrato: 1 oitava (Do4 a Do5 = 60..72)
+    // Horizontal: 2 oitavas (Do3 a Do5 = 48..72)
+    val rangoMidi = if (esLandscape) 48..72 else 60..72
+    val teclasPiano = remember(rangoMidi) { PianoModel.xerarTeclas(rangoMidi.first, rangoMidi.last) }
+
     // ── Estado da UI ──────────────────────────────────────────────────────────
     var motorActivo    by remember { mutableStateOf(false) }
     var estaGravando   by remember { mutableStateOf(false) }
@@ -450,6 +462,7 @@ fun PantallaSampler(
             onNotaDesactivada = { nota ->
                 if (motorActivo) MotorAudioNativo.deterNota(nota)
             },
+            teclas = teclasPiano,
             modifier = Modifier.fillMaxWidth()
         )
     } // Peche do Column principal

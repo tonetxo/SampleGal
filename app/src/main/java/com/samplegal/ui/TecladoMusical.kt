@@ -25,6 +25,7 @@ import com.samplegal.ui.tema.*
 fun TecladoMusical(
     onNotaActivada:    (Int) -> Unit,
     onNotaDesactivada: (Int) -> Unit,
+    teclas:            List<Tecla>,
     modifier:          Modifier = Modifier
 ) {
     val teclasPremidas = remember { mutableStateMapOf<Long, Int>() }
@@ -51,13 +52,14 @@ fun TecladoMusical(
             .onGloballyPositioned { coords ->
                 tamanoTotal = coords.size
             }
-            .pointerInput(Unit) {
+            .pointerInput(teclas) {
                 awaitEachGesture {
                     val primeiroBaixada = awaitFirstDown()
                     val notaPrimaria = PianoModel.notaDesdePosicion(
                         primeiroBaixada.position.x,
                         primeiroBaixada.position.y,
-                        tamanoTotal
+                        tamanoTotal,
+                        teclas
                     )
                     teclasPremidas[primeiroBaixada.id.value] = notaPrimaria
                     onNotaActivada(notaPrimaria)
@@ -70,7 +72,8 @@ fun TecladoMusical(
                                 val nota = PianoModel.notaDesdePosicion(
                                     cambio.position.x,
                                     cambio.position.y,
-                                    tamanoTotal
+                                    tamanoTotal,
+                                    teclas
                                 )
                                 val notaPrevia = teclasPremidas[id]
                                 if (notaPrevia != nota) {
@@ -89,9 +92,12 @@ fun TecladoMusical(
                 }
             }
     ) {
+        val brancas = teclas.filter { !it.esNegra }
+        val numBrancas = brancas.size
+        
         // ── Teclas brancas ────────────────────────────────────────────────────
         Row(modifier = Modifier.fillMaxSize()) {
-            PianoModel.brancas.forEach { tecla ->
+            for (tecla in brancas) {
                 val premida = teclasPremidas.values.contains(tecla.midi)
                 PianoKeyBlanca(tecla = tecla, premida = premida, modifier = Modifier.weight(1f))
             }
@@ -99,14 +105,14 @@ fun TecladoMusical(
 
         // ── Teclas negras (superpostas) ───────────────────────────────────────
         val anchuraBranca = if (tamanoTotal.width > 0)
-            tamanoTotal.width.toFloat() / PianoModel.numBrancas else 0f
+            tamanoTotal.width.toFloat() / numBrancas else 0f
 
         val density = LocalDensity.current
 
-        PianoModel.TECLAS_PIANO.forEachIndexed { i, tecla ->
-            if (!tecla.esNegra) return@forEachIndexed
+        for ((i, tecla) in teclas.withIndex()) {
+            if (!tecla.esNegra) continue
             
-            val posicionBrancaPrevia = PianoModel.TECLAS_PIANO.take(i).count { !it.esNegra }
+            val posicionBrancaPrevia = teclas.take(i).count { !it.esNegra }
             val xCentro = anchuraBranca * posicionBrancaPrevia
             val anchuraNegra = anchuraBranca * 0.6f
             val altNegra = 0.62f

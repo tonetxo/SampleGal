@@ -14,27 +14,22 @@ data class Tecla(
 )
 
 object PianoModel {
-    val TECLAS_PIANO = listOf(
-        Tecla(60, false, "Do"),  // Do4
-        Tecla(61, true,  ""),    // Do#4
-        Tecla(62, false, "Re"),
-        Tecla(63, true,  ""),    // Re#4
-        Tecla(64, false, "Mi"),
-        Tecla(65, false, "Fa"),
-        Tecla(66, true,  ""),    // Fa#4
-        Tecla(67, false, "Sol"),
-        Tecla(68, true,  ""),    // Sol#4
-        Tecla(69, false, "La"),
-        Tecla(70, true,  ""),    // La#4
-        Tecla(71, false, "Si"),
-        Tecla(72, false, "Do"),  // Do5
-    )
+    private val NOMES_NOTAS = listOf("Do", "Do#", "Re", "Re#", "Mi", "Fa", "Fa#", "Sol", "Sol#", "La", "La#", "Si")
 
-    val brancas = TECLAS_PIANO.filter { !it.esNegra }
-    val numBrancas = brancas.size
+    /** Xera unha lista de teclas MIDI para un rango dado */
+    fun xerarTeclas(desdeMidi: Int, ataMidi: Int): List<Tecla> {
+        return (desdeMidi..ataMidi).map { midi ->
+            val notaInOctave = midi % 12
+            val esNegra = notaInOctave in listOf(1, 3, 6, 8, 10)
+            val nome = if (!esNegra) NOMES_NOTAS[notaInOctave] else ""
+            Tecla(midi, esNegra, nome)
+        }
+    }
 
     /** Calcula a nota MIDI correspondente á posición X, Y no teclado */
-    fun notaDesdePosicion(x: Float, y: Float, tamano: IntSize): Int {
+    fun notaDesdePosicion(x: Float, y: Float, tamano: IntSize, teclas: List<Tecla>): Int {
+        val brancas = teclas.filter { !it.esNegra }
+        val numBrancas = brancas.size
         val anchuraTotal = tamano.width.toFloat()
         val altoTotal = tamano.height.toFloat()
         val anchuraBranca = anchuraTotal / numBrancas
@@ -44,9 +39,9 @@ object PianoModel {
 
         if (y < altoTotal * altNegra) {
             // Comprobar teclas negras
-            TECLAS_PIANO.forEachIndexed { i, tecla ->
+            teclas.forEachIndexed { i, tecla ->
                 if (tecla.esNegra) {
-                    val posicionBrancaPrevia = TECLAS_PIANO.take(i).count { !it.esNegra }
+                    val posicionBrancaPrevia = teclas.take(i).count { !it.esNegra }
                     val xCentro = anchuraBranca * posicionBrancaPrevia
                     val anchuraNegra = anchuraBranca * 0.6f
                     val xMin = xCentro - anchuraNegra / 2f

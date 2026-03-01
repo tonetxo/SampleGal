@@ -15,30 +15,21 @@ void TimeStretch::configurar(int32_t frecuenciaMostra) {
   }
   mFrecuenciaMostra = frecuenciaMostra;
 
-  // RubberBand R3 (Finer) engine - MAIOR CALIDADE para transicións rápidas.
+  // RubberBand R2 (Faster) engine - Mellor rendemento en tempo real para Android.
   //
-  // R3 usa un algoritmo máis preciso que R2, especialmente para:
-  //   - Transicións rápidas entre notas (glissando)
-  //   - Material complexo con moitos transitorios
-  //   - Menos artefactos de fase entre bloques FFT
+  // R2 é máis lixeiro que R3 e suficiente para pitch shift de voces individuais.
   //
-  // Opcións seleccionadas para R3:
-  //
-  //   - OptionEngineFiner: Motor R3 de alta calidade (máis CPU pero mellor)
-  //
-  //   - OptionTransientsSmooth: Preserva mellor os transitorios sen
-  //     introducir artefactos de "smearing" temporal.
-  //
-  //   - OptionPhaseIndependent: Evita problemas de fase no crossfade do bucle.
-  //
-  //   - OptionPitchHighConsistency: Máis precisión no pitch shift.
+  // Opcións seleccionadas:
+  //   - OptionProcessRealTime: Modo real-time (latencia fixa).
+  //   - OptionEngineFaster: Motor R2 (máis eficiente).
+  //   - OptionPitchHighQuality: Alta calidade no cambio de ton.
+  //   - OptionSmoothingOff: Desactiva suavizado para reducir picos de CPU.
   //
   RubberBand::RubberBandStretcher::Options options =
       RubberBand::RubberBandStretcher::OptionProcessRealTime |
-      RubberBand::RubberBandStretcher::OptionEngineFiner |
-      RubberBand::RubberBandStretcher::OptionTransientsSmooth |
-      RubberBand::RubberBandStretcher::OptionPhaseIndependent |
-      RubberBand::RubberBandStretcher::OptionPitchHighConsistency;
+      RubberBand::RubberBandStretcher::OptionEngineFaster |
+      RubberBand::RubberBandStretcher::OptionPitchHighQuality |
+      RubberBand::RubberBandStretcher::OptionSmoothingOff;
 
   mStretcher = std::make_unique<RubberBand::RubberBandStretcher>(
       mFrecuenciaMostra, 1, options, 1.0, 1.0);
@@ -79,10 +70,14 @@ void TimeStretch::reiniciar() {
 
   // Alimentar silencio
   if (padding > 0) {
-    size_t batch = std::min(padding, mScratchBuffer.size());
-    std::fill(mScratchBuffer.begin(), mScratchBuffer.begin() + batch, 0.0f);
-    const float *punteiros[1] = {mScratchBuffer.data()};
-    mStretcher->process(punteiros, batch, false);
+    size_t procesadas = 0;
+    std::fill(mScratchBuffer.begin(), mScratchBuffer.end(), 0.0f);
+    while (procesadas < padding) {
+      size_t batch = std::min(padding - procesadas, mScratchBuffer.size());
+      const float *punteiros[1] = {mScratchBuffer.data()};
+      mStretcher->process(punteiros, batch, false);
+      procesadas += batch;
+    }
   }
 
   // Recuperar e descartar o delay de forma inmediata para "quecer" o motor
@@ -93,13 +88,16 @@ void TimeStretch::reiniciar() {
       size_t bits = std::min(delay - recuperadasTotal, mScratchBuffer.size());
       size_t n = mStretcher->retrieve(saidaPunteiros, bits);
       if (n == 0)
-        break; // Non hai máis por agora
+        break; // Non hai máis dispoñibles agora mesmo
       recuperadasTotal += n;
     }
+    // O que falte por recuperar do delay orixinal marcarase para descartar
+    // nas seguintes chamadas a procesar() ou recuperar().
+    mMostrasDescartar = static_cast<int32_t>(delay - recuperadasTotal);
+  } else {
+    mMostrasDescartar = 0;
   }
 
-  // Despois de "quecer" o motor, o atraso residual debe ser cero ou mínimo
-  mMostrasDescartar = 0;
   mActivo = true;
 }
 

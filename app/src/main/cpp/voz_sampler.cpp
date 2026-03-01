@@ -56,6 +56,8 @@ void VozSampler::activar(int nota, float velocidade, const float *datosMostra,
 
     // Gardar o rate obxectivo para suavizar no render
     mRatePitchObxectivo = static_cast<float>(mIncremento);
+    mRatePitchSuavizado = mRatePitchObxectivo;
+    mTimeStretch.definirRate(mRatePitchSuavizado);
 
     // Inicializar fade-in para evitar clics iniciais
     mFadeInRestante = kFadeInDuracion;
@@ -68,12 +70,6 @@ void VozSampler::activar(int nota, float velocidade, const float *datosMostra,
     // IMPORTANTE: No modo TimeStretch, a mostra lée a velocidade normal (1.0)
     mIncremento = 1.0;
 
-    // CLAVE: Non pre-cargar se xa hai datos no buffer (transición suave)
-    // Só pre-cargar na primeira nota
-    if (mTsSaidaLonxitude == 0 && mTsIndiceSaida == 0) {
-      preCargarTimeStretch();
-    }
-    
     // Restaurar o release orixinal (puido ser modificado por roubar())
     mEnvelope.configurar(mAtaqueActual, mDecayActual, mSustainActual,
                          mReleaseActual, kRouboDefecto,
@@ -215,11 +211,13 @@ float VozSampler::lerMostraBuffer() {
   size_t lonxitudeBucle = finBucle > inicioBucle ? finBucle - inicioBucle : 0;
   int32_t crossfadeMinimo =
       mTimeStretchActivo ? kCrossfadeMinimoTimeStretch : kCrossfadeMinimo;
-  // Limitar o crossfade á metade do bucle (non á posición de inicio),
-  // para que o "in" sempre lea dentro do rango do bucle.
+  
+  // Limitar o crossfade para que NUNCA intente ler antes da mostra 0.
+  // Se inicioBucle é pequeno (ou 0), o crossfade tamén debe selo.
+  int32_t maxCrossfade = static_cast<int32_t>(std::min(lonxitudeBucle / 2, inicioBucle));
   int32_t crossfade =
       std::min(cfUsuario > 0 ? cfUsuario : (bucleActivo ? crossfadeMinimo : 0),
-               static_cast<int32_t>(lonxitudeBucle / 2));
+               maxCrossfade);
 
   if (bucleActivo && crossfade > 0) {
     double dFinBucle = static_cast<double>(finBucle);
@@ -268,13 +266,12 @@ void VozSampler::preCargarTimeStretch() {
     return;
 
   int32_t totalPreFill = 0;
-  // R3 necesita máis pre-carga que R2: ~8192 mostras para evitar underrun
-  // durante as transicións rápidas (glissando).
-  constexpr int32_t kMinMostrasPreFill = 8192;
+  // R2 (Faster) precisa menos pre-carga que R3: ~2048 mostras son suficientes.
+  // Isto evita picos excesivos de CPU no momento do disparo.
+  constexpr int32_t kMinMostrasPreFill = 2048;
 
-  // Alimentar RubberBand con varias rondas de mostras reais para
-  // que teña datos procesados dispoñibles desde o primeiro callback.
-  for (int ronda = 0; ronda < 32 && totalPreFill < kMinMostrasPreFill; ++ronda) {
+  // Alimentar RubberBand con mostras reais para "quecer" o motor de xeito rápido.
+  for (int ronda = 0; ronda < 8 && totalPreFill < kMinMostrasPreFill; ++ronda) {
     int32_t requiridas = std::max(0, mTimeStretch.obterMostrasRequeridas());
     if (requiridas <= 0) {
       // RubberBand non necesita entrada; recuperar o que teña
@@ -330,36 +327,40 @@ void VozSampler::render(float *bufferSaida, int32_t numFotogramas) {
     int32_t mostrasXeradas = 0;
     
     while (mostrasXeradas < numFotogramas) {
+      // CLAVE ANTI-CLIC: Se o envelope rematou e hai nota pendente, activar XA.
+      if (mEnvelope.obterEstado() == EstadoVoz::LIBRE && mNotaPendente != -1) {
+        activar(mNotaPendente, mVelocidadePendente, mDatosMostraPendente,
+                mLonxitudeMostraPendente, mFrecuenciaMostraPendente,
+                mPosicionPendente);
+        mNotaPendente = -1;
+        // Reiniciar buffers de traballo tralo cambio
+        mTsSaidaLonxitude = 0;
+        mTsIndiceSaida = 0;
+      }
+
       int32_t dispoñibles = mTsSaidaLonxitude - mTsIndiceSaida;
       
       // Se non hai mostras dispoñibles, tentar obter máis
       if (dispoñibles <= 0) {
-        // CLAVE ANTI-CLIC: Se hai nota pendente, activar agora que o buffer
-        // se baleirou. Actualizar a mostra e posición ANTES de pre-cargar.
-        if (mNotaPendente != -1) {
-          mDatosMostra = mDatosMostraPendente;
-          mLonxitudeMostra = mLonxitudeMostraPendente;
-          mPosicion = mPosicionPendente;
-          
-          activar(mNotaPendente, mVelocidadePendente, mDatosMostraPendente,
-                  mLonxitudeMostraPendente, mFrecuenciaMostraPendente,
-                  mPosicionPendente);
-          mNotaPendente = -1;
-        }
-        
         mTsSaidaLonxitude = 0;
         mTsIndiceSaida = 0;
         
+        // Se estamos LIBRE e non hai nota pendente, xa non xeramos máis
+        if (mEnvelope.obterEstado() == EstadoVoz::LIBRE) break;
+
         int32_t requiridas = std::max(0, mTimeStretch.obterMostrasRequeridas());
         
-        // Primeiro intentar recuperar
+        // Primeiro intentar recuperar saída residual
         mTsSaidaLonxitude = mTimeStretch.recuperar(
             mTsBufferSaida.data(), static_cast<int32_t>(mTsBufferSaida.size()));
         
-        // Se non hai, alimentar con nova entrada
+        // Se non hai saída, alimentar con nova entrada (só se non estamos en release)
         if (mTsSaidaLonxitude == 0 && requiridas > 0) {
-          requiridas = std::min(requiridas, 
-              static_cast<int32_t>(mTsBufferEntrada.size()));
+          // Limitar o pre-enchido a bloques pequenos (ex. 512) para non bloquear o fío de audio
+          // e causar un XRun (clic) na primeira nota ou ao roubar.
+          requiridas = std::min({requiridas, 
+                                 static_cast<int32_t>(mTsBufferEntrada.size()),
+                                 static_cast<int32_t>(512)});
           
           mRatePitchSuavizado +=
               (mRatePitchObxectivo - mRatePitchSuavizado) * mRateSuavizadoPitch;
@@ -376,7 +377,7 @@ void VozSampler::render(float *bufferSaida, int32_t numFotogramas) {
         
         dispoñibles = mTsSaidaLonxitude;
         
-        // Se aínda non hai mostras, usar last-sample-hold con envelope
+        // Se aínda non hai mostras (shortfall de RubberBand), usar last-sample-hold
         if (dispoñibles <= 0) {
           for (int32_t i = mostrasXeradas; i < numFotogramas; ++i) {
             float env = mEnvelope.procesar();
@@ -385,7 +386,6 @@ void VozSampler::render(float *bufferSaida, int32_t numFotogramas) {
             bufferSaida[i * 2] += mostra;
             bufferSaida[i * 2 + 1] += mostra;
           }
-          mUltimaMostraValida *= 0.995f;
           return;
         }
       }
@@ -410,12 +410,11 @@ void VozSampler::render(float *bufferSaida, int32_t numFotogramas) {
           mostraRubber = filtrada;
         }
         
-        // Fade-in inicial
+        // Fade-in inicial (rampa lineal para evitar o salto ao final da exponencial)
         float fadeInGain = 1.0f;
         if (mFadeInRestante > 0) {
-          float t = static_cast<float>(kFadeInDuracion - mFadeInRestante);
-          float tau = static_cast<float>(kFadeInDuracion) * 0.3f;
-          fadeInGain = 1.0f - std::exp(-t / tau);
+          fadeInGain = static_cast<float>(kFadeInDuracion - mFadeInRestante) /
+                       static_cast<float>(kFadeInDuracion);
           mFadeInRestante--;
         }
         

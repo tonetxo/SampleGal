@@ -69,3 +69,9 @@ CTestTestfile.cmake
 
 # Windows
 Thumbs.db
+
+# AI Assistant Skills
+skills/
+SKILLS_CATALOG.md
+skills_index.json
+

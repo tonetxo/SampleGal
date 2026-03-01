@@ -87,7 +87,7 @@ fun EditorADSR(
                 modifier = Modifier
                     .fillMaxWidth()
                     .align(Alignment.BottomCenter)
-                    .padding(horizontal = 8.dp, vertical = 2.dp),
+                    .padding(start = 20.dp, top = 2.dp, end = 8.dp, bottom = 2.dp),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text("A:${formatMs(ataque)}", color = TextoSecundario, style = TipografiaApp.labelMedium)
@@ -99,7 +99,7 @@ fun EditorADSR(
             Canvas(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(12.dp)
+                    .padding(start = 24.dp, top = 12.dp, end = 12.dp, bottom = 12.dp)
                     .pointerInput(Unit) {
                         detectDragGestures(
                             onDragStart = { offset ->

@@ -42,8 +42,17 @@ VozSampler *VoicePool::atoparVozParaRoubar() {
     if (voz.obterEstado() == EstadoVoz::DECAENDO)
       return &voz;
   }
-  // Fallback: calquera voz (incluíndo ATACANDO)
-  return &mVoces[0];
+  // Fallback: atopar a voz con menor nivel de volume actual para minimizar o clic
+  VozSampler *mellorCandidata = &mVoces[0];
+  float minNivel = 2.0f; // Máximo é 1.0
+  for (auto &voz : mVoces) {
+    float nivel = voz.obterNivel();
+    if (nivel < minNivel) {
+      minNivel = nivel;
+      mellorCandidata = &voz;
+    }
+  }
+  return mellorCandidata;
 }
 
 void VoicePool::notaActivada(int nota, float intensidade, float ton,

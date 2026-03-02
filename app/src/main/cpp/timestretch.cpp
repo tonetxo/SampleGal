@@ -22,14 +22,12 @@ void TimeStretch::configurar(int32_t frecuenciaMostra) {
   //   - OptionEngineFaster: Motor R2 (eficiente).
   //   - OptionPitchHighQuality: Alta calidade no cambio de ton.
   //   - OptionTransientsCrisp: Mellora os ataques.
-  //   - OptionSmoothingOff: Reduce carga de CPU.
   //
   RubberBand::RubberBandStretcher::Options options =
       RubberBand::RubberBandStretcher::OptionProcessRealTime |
       RubberBand::RubberBandStretcher::OptionEngineFaster |
       RubberBand::RubberBandStretcher::OptionPitchHighQuality |
-      RubberBand::RubberBandStretcher::OptionTransientsCrisp |
-      RubberBand::RubberBandStretcher::OptionSmoothingOff;
+      RubberBand::RubberBandStretcher::OptionTransientsCrisp;
 
   mStretcher = std::make_unique<RubberBand::RubberBandStretcher>(
       mFrecuenciaMostra, 1, options, 1.0, 1.0);
@@ -61,10 +59,9 @@ void TimeStretch::reiniciar() {
     mScratchBuffer.assign(4096, 0.0f);
   }
 
-  // CLAVE ANTI-CLIC: Non descartamos a latencia de RubberBand síncronamente.
-  // Ao deixala, o motor emite mostras de baixo volume dende o frame 0
-  // en vez de silenciarse os primeiros milisegundos, eliminando o pop.
-  mMostrasDescartar = 0;
+  // CLAVE ANTI-CLIC: Descartamos a latencia de arranque para que a primeira
+  // mostra que saia de RubberBand sexa audio real sincronizado co tempo 0.
+  mMostrasDescartar = static_cast<int32_t>(mStretcher->getStartDelay());
   mActivo = true;
 }
 

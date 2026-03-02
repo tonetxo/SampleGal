@@ -36,6 +36,7 @@ public:
 
   bool estaActiva() const;
   int obterNota() const { return mNotaActual; }
+  float obterNivel() const { return mEnvelope.obterNivel(); }
   EstadoVoz obterEstado() const { return mEnvelope.obterEstado(); }
 
   /// Forza a voz a LIBRE inmediatamente (sen fade-out). Usar só dende o fío de
@@ -115,13 +116,12 @@ private:
   static constexpr float kAtaqueDefecto = 0.005f;  // 5ms
   static constexpr float kDecayDefecto = 0.050f;   // 50ms
   static constexpr float kSustainDefecto = 0.8f;   // 80%
-  static constexpr float kReleaseDefecto = 0.015f; // 15ms
-  static constexpr float kRouboDefecto = 0.010f;   // 10ms (suave anti-clic)
+  static constexpr float kReleaseDefecto = 0.050f; // 50ms (aumentado para suavizar RubberBand)
+  static constexpr float kRouboDefecto = 0.025f;   // 25ms (suave anti-clic para RubberBand)
 
   /// Tamaño pre-alocado dos buffers de TimeStretch (non se fai resize no audio
-  /// thread). R3 necesita buffers máis grandes: 32768 mostras para ~680ms
-  /// de buffer, permitindo pre-carga de 8192 mostras + procesamento continuo.
-  static constexpr size_t kTsBufferTamano = 32768;
+  /// thread). R2 necesita marxe para bloques irregulares: 65536 mostras.
+  static constexpr size_t kTsBufferTamano = 65536;
 
   /// Pre-carga RubberBand alimentando mostras reais antes do primeiro render
   void preCargarTimeStretch();

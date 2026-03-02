@@ -226,16 +226,26 @@ float VozSampler::lerMostraBuffer() {
 
   // ── Cargar parámetros de bucle unha vez (snapshot consistente dos atómicos)
   // ──
-  const size_t inicioBucle = mInicioBucle.load(std::memory_order_relaxed);
-  const size_t finBucle = mFinBucle.load(std::memory_order_relaxed);
+  size_t inicioBucle = mInicioBucle.load(std::memory_order_relaxed);
+  size_t finBucle = mFinBucle.load(std::memory_order_relaxed);
   const bool bucleActivo = mBucleActivo.load(std::memory_order_relaxed);
   const float cfPercent = mCrossfadePercentaxe.load(std::memory_order_relaxed);
 
+  // SANITY CHECK: Asegurar que os marcadores teñen sentido
+  if (finBucle <= inicioBucle) {
+    finBucle = mLonxitudeMostra > 0 ? mLonxitudeMostra - 1 : 0;
+    inicioBucle = 0;
+  }
+  if (finBucle >= mLonxitudeMostra) finBucle = mLonxitudeMostra - 1;
+  if (inicioBucle >= finBucle) inicioBucle = 0;
+
   // ── Cálculo dinámico do crossfade adaptado á lonxitude do bucle
   size_t lonxitudeBucle = finBucle - inicioBucle;
+  if (lonxitudeBucle == 0) lonxitudeBucle = 1; // Evitar división por cero
+  
   int32_t maxCF = static_cast<int32_t>(lonxitudeBucle / 2);
   int32_t minCF = mTimeStretchActivo.load(std::memory_order_relaxed)
-                      ? 1024 // Mínimo maior para que o motor R3 non faga ruido de fase
+                      ? 4096 // Mínimo MOITO maior para que RubberBand poida suavizar o salto espectral
                       : kCrossfadeMinimo;
 
   // Se o bucle é moi pequeno, o máximo manda
@@ -302,20 +312,28 @@ void VozSampler::preCargarTimeStretch() {
       !mTimeStretch.estaActivo())
     return;
 
-  // Só facemos UNHA ronda de precarga para "quecer" o motor sen bloquear o callback.
-  // 512 mostras son <11ms, o que é seguro para a maioría de CPUs.
-  int32_t requiridas = std::min(512, mTimeStretch.obterMostrasRequeridas());
-  if (requiridas > 0) {
+  int32_t totalSaida = 0;
+  int32_t rondas = 0;
+
+  // Alimentamos RubberBand en bloques ata que comece a producir saída real
+  // (tralo descarte de latencia interna) ou alcancemos un límite de seguridade.
+  // 4 rondas de 512 = 2048 mostras (~42ms), suficiente para cubrir a latencia
+  // de R2 RealTime.
+  while (totalSaida == 0 && rondas < 4) {
+    int32_t requiridas = std::max(256, mTimeStretch.obterMostrasRequeridas());
+    requiridas = std::min(requiridas, 512);
+
     for (int32_t i = 0; i < requiridas; ++i) {
       mTsBufferEntrada[i] = lerMostraBuffer();
     }
-    mTsSaidaLonxitude = mTimeStretch.procesar(
-        mTsBufferEntrada.data(), requiridas,
-        mTsBufferSaida.data(), static_cast<int32_t>(kTsBufferTamano));
-  } else {
-    mTsSaidaLonxitude = 0;
+
+    totalSaida = mTimeStretch.procesar(
+        mTsBufferEntrada.data(), requiridas, mTsBufferSaida.data(),
+        static_cast<int32_t>(kTsBufferTamano));
+    rondas++;
   }
 
+  mTsSaidaLonxitude = totalSaida;
   mTsIndiceSaida = 0;
   mUltimaMostraValida = 0.0f;
 }
@@ -389,14 +407,13 @@ void VozSampler::render(float *bufferSaida, int32_t numFotogramas) {
 
         dispoñibles = mTsSaidaLonxitude;
 
-        // Se aínda non hai mostras (shortfall de RubberBand), usar
-        // last-sample-hold suave SEN avanzar o envelope para non perder o ataque.
+        // Se aínda non hai mostras (shortfall de RubberBand), debemos avanzar o
+        // envelope de todas formas para que a nota poida rematar (evita enganches).
         if (dispoñibles <= 0) {
-          float envEstatico = mEnvelope.obterNivel();
           for (int32_t i = mostrasXeradas; i < numFotogramas; ++i) {
-            // Desvanecer a última mostra para evitar o clic de DC offset se RubberBand para
-            mUltimaMostraValida *= 0.99f;
-            float mostra = mUltimaMostraValida * envEstatico * mVelocidade;
+            float env = mEnvelope.procesar();
+            mUltimaMostraValida *= 0.98f; // Desvanecer rápido o lixo espectral
+            float mostra = mUltimaMostraValida * env * mVelocidade;
             bufferSaida[i * 2] += mostra;
             bufferSaida[i * 2 + 1] += mostra;
           }
@@ -411,25 +428,24 @@ void VozSampler::render(float *bufferSaida, int32_t numFotogramas) {
         float env = mEnvelope.procesar();
         float mostraRubber = mTsBufferSaida[mTsIndiceSaida + i];
 
-        // Filtro DC-blocking
+        // Filtro DC-blocking (coeficiente 0.999 para cutoff máis baixo e menos impacto transitorio)
         if (!mHpInicializado) {
           mHpX1 = mostraRubber;
           mHpZ1 = 0.0f;
           mHpInicializado = true;
           mostraRubber = 0.0f;
         } else {
-          float filtrada = mostraRubber - mHpX1 + 0.995f * mHpZ1;
+          float filtrada = mostraRubber - mHpX1 + 0.999f * mHpZ1;
           mHpX1 = mostraRubber;
           mHpZ1 = filtrada;
           mostraRubber = filtrada;
         }
 
-        // Fade-in inicial (rampa lineal para evitar o salto ao final da
-        // exponencial)
+        // Fade-in inicial suave cunha curva sinusoidal para evitar o clic de pendente inicial
         float fadeInGain = 1.0f;
         if (mFadeInRestante > 0) {
-          fadeInGain = static_cast<float>(kFadeInDuracion - mFadeInRestante) /
-                       static_cast<float>(kFadeInDuracion);
+          float fase = 1.0f - (static_cast<float>(mFadeInRestante) / static_cast<float>(kFadeInDuracion));
+          fadeInGain = std::sin(fase * kPi * 0.5f);
           mFadeInRestante--;
         }
 

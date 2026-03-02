@@ -40,6 +40,10 @@ public:
     mConsumo.store((consumo + 1) & (N - 1), std::memory_order_release);
     return true;
   }
+  void baleirar() noexcept {
+    mConsumo.store(mProduccion.load(std::memory_order_relaxed),
+                   std::memory_order_release);
+  }
 
 private:
   std::array<EventoNota, N> mBuffer;
@@ -139,7 +143,7 @@ private:
   std::atomic<bool> mEnGlissandoRapido{false};
   std::atomic<uint64_t> mFotogramasMundo{0}; // conta global de frames
 
-  ColaSPSC<64> mColaEventos;
+  ColaSPSC<128> mColaEventos;
   std::atomic<int32_t> mXRunCount{0};
   bool mInicializado{false};
 };

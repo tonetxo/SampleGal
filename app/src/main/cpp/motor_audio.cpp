@@ -19,6 +19,11 @@ MotorAudio::~MotorAudio() { liberar(); }
 bool MotorAudio::inicializar() {
   if (mInicializado)
     return true;
+
+  // Limpar cola de eventos e voces antes de abrir o fluxo para evitar enganches previos
+  mColaEventos.baleirar();
+  mVoicePool.forzarLibre();
+
   if (!abrirFluxoSaida())
     return false;
   if (!mGravacion.inicializar(kFrecuenciaMostra)) {
@@ -32,6 +37,11 @@ bool MotorAudio::inicializar() {
 void MotorAudio::liberar() {
   if (!mInicializado)
     return;
+
+  // Forzar silencio e liberar voces e eventos antes de pechar o fío de audio
+  mColaEventos.baleirar();
+  mVoicePool.forzarLibre();
+
   if (mFluxoSaida) {
     mFluxoSaida->stop();
     mFluxoSaida->close();

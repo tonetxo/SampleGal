@@ -19,12 +19,12 @@ public:
   VozSampler();
 
   /// Activa a voz para a nota MIDI dada co volume indicado e posición inicial
-  void activar(int nota, float velocidade, const float *datosMostra,
+  void activar(int nota, float velocidade, float ton, const float *datosMostra,
                size_t lonxitudeMostra, int32_t frecuenciaMostra,
                double posicionInicial);
 
   /// Roubar esta voz suavemente: fade-out rápido e reactivar coa nota pendente
-  void roubar(int nota, float velocidade, const float *datosMostra,
+  void roubar(int nota, float velocidade, float ton, const float *datosMostra,
               size_t lonxitudeMostra, int32_t frecuenciaMostra,
               double posicionInicial);
 
@@ -129,6 +129,7 @@ private:
   // Datos pendentes para voice-stealing suave
   int mNotaPendente{-1};
   float mVelocidadePendente{0.0f};
+  float mTonPendente{0.0f};
   const float *mDatosMostraPendente{nullptr};
   size_t mLonxitudeMostraPendente{0};
   int32_t mFrecuenciaMostraPendente{48000};

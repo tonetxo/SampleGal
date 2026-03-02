@@ -56,16 +56,14 @@ void VoicePool::notaActivada(int nota, float intensidade, float ton,
     vozSeleccionada = atoparVozParaRoubar();
   }
 
-  int notaTransposta = std::clamp(nota + static_cast<int>(ton), 0, 127);
-
   vozSeleccionada->activarTimeStretch(timeStretchActivo);
 
   if (!vozSeleccionada->estaActiva()) {
-    vozSeleccionada->activar(notaTransposta, intensidade, datosMostra,
+    vozSeleccionada->activar(nota, intensidade, ton, datosMostra,
                              lonxitudeMostra, frecuenciaMostra,
                              posicionInicial);
   } else {
-    vozSeleccionada->roubar(notaTransposta, intensidade, datosMostra,
+    vozSeleccionada->roubar(nota, intensidade, ton, datosMostra,
                             lonxitudeMostra, frecuenciaMostra, posicionInicial);
   }
 }

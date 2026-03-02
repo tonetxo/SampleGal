@@ -38,12 +38,15 @@ VozSampler::VozSampler()
   inicializarLUT();
 }
 
-void VozSampler::activar(int nota, float velocidade, const float *datosMostra,
-                         size_t lonxitudeMostra, int32_t frecuenciaMostra,
-                         double posicionInicial) {
+void VozSampler::activar(int nota, float velocidade, float ton,
+                         const float *datosMostra, size_t lonxitudeMostra,
+                         int32_t frecuenciaMostra, double posicionInicial) {
   mFrecuenciaMostra = frecuenciaMostra;
   mVelocidade = velocidade;
-  mFrecuencia = notaAFrecuencia(nota);
+
+  // Calculamos a frecuencia transposta pero gardamos a nota orixinal (para note-off)
+  int notaTransposta = std::clamp(nota + static_cast<int>(ton), 0, 127);
+  mFrecuencia = notaAFrecuencia(notaTransposta);
   mNotaActual = nota;
 
   // Actualizar sempre a mostra cando se chama a activar(),
@@ -106,12 +109,13 @@ void VozSampler::activar(int nota, float velocidade, const float *datosMostra,
   mEnvelope.gatillo(true);
 }
 
-void VozSampler::roubar(int nota, float velocidade, const float *datosMostra,
-                        size_t lonxitudeMostra, int32_t frecuenciaMostra,
-                        double posicionInicial) {
+void VozSampler::roubar(int nota, float velocidade, float ton,
+                        const float *datosMostra, size_t lonxitudeMostra,
+                        int32_t frecuenciaMostra, double posicionInicial) {
   // Gardar os datos da nova nota
   mNotaPendente = nota;
   mVelocidadePendente = velocidade;
+  mTonPendente = ton;
   mDatosMostraPendente = datosMostra;
   mLonxitudeMostraPendente = lonxitudeMostra;
   mFrecuenciaMostraPendente = frecuenciaMostra;
@@ -120,8 +124,8 @@ void VozSampler::roubar(int nota, float velocidade, const float *datosMostra,
   // Se xa estaba libre ou non tiña envelope, activar directamente
   if (mEnvelope.obterEstado() == EstadoVoz::LIBRE ||
       mEnvelope.obterNivel() <= 0.0f) {
-    activar(nota, velocidade, datosMostra, lonxitudeMostra, frecuenciaMostra,
-            posicionInicial);
+    activar(nota, velocidade, ton, datosMostra, lonxitudeMostra,
+            frecuenciaMostra, posicionInicial);
     mNotaPendente = -1; // Reset pending state
   } else {
     // Iniciar o fade-out rápido para roubar a voz sen clics
@@ -338,9 +342,9 @@ void VozSampler::render(float *bufferSaida, int32_t numFotogramas) {
     while (mostrasXeradas < numFotogramas) {
       // CLAVE ANTI-CLIC: Se o envelope rematou e hai nota pendente, activar XA.
       if (mEnvelope.obterEstado() == EstadoVoz::LIBRE && mNotaPendente != -1) {
-        activar(mNotaPendente, mVelocidadePendente, mDatosMostraPendente,
-                mLonxitudeMostraPendente, mFrecuenciaMostraPendente,
-                mPosicionPendente);
+        activar(mNotaPendente, mVelocidadePendente, mTonPendente,
+                mDatosMostraPendente, mLonxitudeMostraPendente,
+                mFrecuenciaMostraPendente, mPosicionPendente);
         mNotaPendente = -1;
         // Reiniciar buffers de traballo tralo cambio
         mTsSaidaLonxitude = 0;
@@ -454,9 +458,9 @@ void VozSampler::render(float *bufferSaida, int32_t numFotogramas) {
     float env = mEnvelope.procesar();
     if (mEnvelope.obterEstado() == EstadoVoz::LIBRE) {
       if (mNotaPendente != -1) {
-        activar(mNotaPendente, mVelocidadePendente, mDatosMostraPendente,
-                mLonxitudeMostraPendente, mFrecuenciaMostraPendente,
-                mPosicionPendente);
+        activar(mNotaPendente, mVelocidadePendente, mTonPendente,
+                mDatosMostraPendente, mLonxitudeMostraPendente,
+                mFrecuenciaMostraPendente, mPosicionPendente);
         mNotaPendente = -1;
       } else
         break;

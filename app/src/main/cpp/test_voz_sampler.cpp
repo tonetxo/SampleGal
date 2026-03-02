@@ -10,7 +10,7 @@ TEST(VozSamplerTest, ActivacionBasica) {
   for (int i = 0; i < 100; ++i)
     inBuffer[i] = static_cast<float>(i) * 0.01f;
 
-  sampler.activar(60, 1.0f, inBuffer, 100, 48000, 0.0);
+  sampler.activar(60, 1.0f, 0.0f, inBuffer, 100, 48000, 0.0);
 
   EXPECT_TRUE(sampler.estaActiva());
   EXPECT_EQ(sampler.obterNota(), 60);
@@ -23,7 +23,7 @@ TEST(VozSamplerTest, RenderBoundsSinBucle) {
 
   // Tempos de envelope a 0 para que termine o son cando acabe a mostra
   sampler.definirADSR(0.0f, 0.0f, 1.0f, 0.0f);
-  sampler.activar(60, 1.0f, inBuffer, 10, 48000, 0.0);
+  sampler.activar(60, 1.0f, 0.0f, inBuffer, 10, 48000, 0.0);
 
   float outBuffer[40] = {0};
   // Solicitar 20 fotogramas (estéreo -> 40 floats)
@@ -41,7 +41,7 @@ TEST(VozSamplerTest, BucleActivoConCrossfade) {
 
   sampler.definirPuntosBucle(20, 80); // Lóxica activa o bucle internamente
   sampler.definirCrossfade(0.1f);
-  sampler.activar(60, 1.0f, inBuffer.data(), inBuffer.size(), 48000, 0.0);
+  sampler.activar(60, 1.0f, 0.0f, inBuffer.data(), inBuffer.size(), 48000, 0.0);
 
   float outBuffer[400] = {0};
 
@@ -57,7 +57,7 @@ TEST(VozSamplerTest, SuavizadoPosicionInicialSegura) {
   // Buffer con cruces por cero explícitos
   float inBuffer[20] = {-1.0f, -0.5f, 0.2f, 0.5f, 1.0f, 0.3f, -0.1f};
 
-  sampler.activar(60, 1.0f, inBuffer, 20, 48000, 0.0);
+  sampler.activar(60, 1.0f, 0.0f, inBuffer, 20, 48000, 0.0);
   sampler.definirPosicionInicial(
       0.5); // Internamente buscará cruzamento por cero de Neg a Pos
 

@@ -81,9 +81,8 @@ void MotorAudio::procesarEventos() {
       bool glissandoRapido = (delta < 2400);
       mEnGlissandoRapido.store(glissandoRapido, std::memory_order_relaxed);
 
-      // Durante glissando rápido, desactivar stretch para evitar clics por
-      // picos de CPU, xa que RubberBand require reiniciarse en cada nota.
-      bool stretchActivo = mTimeStretchActivo.load() && !glissandoRapido;
+      // Usar sempre o estado solicitado polo usuario para evitar saltos bruscos de motor
+      bool stretchActivo = mTimeStretchActivo.load();
 
       float bi = mInicioBucleNorm.load() * mDatosMostra.size();
       float bf = mFinBucleNorm.load() * mDatosMostra.size();

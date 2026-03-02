@@ -21,6 +21,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.unit.dp
 import com.samplegal.ui.tema.*
+import kotlin.math.*
 
 /**
  * EditorADSR: editor gráfico de envelope ADSR con puntos arrastrables.
@@ -45,7 +46,8 @@ fun EditorADSR(
     modifier: Modifier = Modifier
 ) {
     // Rangos dos parámetros
-    val maxAtaque  = 2.0f
+    val minAtaque  = 0.001f
+    val maxAtaque  = 1.0f
     val maxDecay   = 2.0f
     val maxRelease = 5.0f
 
@@ -116,7 +118,7 @@ fun EditorADSR(
                                 // Calcular posicións dos puntos
                                 val puntos = calcularPuntos(
                                     w, h, pad, a, d, s, r,
-                                    maxAtaque, maxDecay, maxRelease,
+                                    minAtaque, maxAtaque, maxDecay, maxRelease,
                                     fracA, fracD, fracS, fracR
                                 )
 
@@ -145,9 +147,11 @@ fun EditorADSR(
                                 val r = releaseRef.value
 
                                 when (puntoActivo) {
-                                    0 -> { // Attack: mover horizontalmente
-                                        val x = ((pos.x - pad) / (areaW * fracA)).coerceIn(0.005f / maxAtaque, 1f)
-                                        onCambioRef.value(x * maxAtaque, d, s, r)
+                                    0 -> { // Attack: mover horizontalmente (Cúbico)
+                                        val fraction = ((pos.x - pad) / (areaW * fracA)).coerceIn(0f, 1f)
+                                        // Mapeo cúbico: min + fraction^3 * (max - min)
+                                        val v = minAtaque + fraction.pow(3) * (maxAtaque - minAtaque)
+                                        onCambioRef.value(v, d, s, r)
                                     }
                                     1 -> { // Decay: mover horizontalmente + verticalmente (sustain)
                                         val xStart = pad + areaW * fracA
@@ -180,7 +184,7 @@ fun EditorADSR(
                 // Posicións dos puntos ADSR
                 val puntos = calcularPuntos(
                     w, h, pad, ataque, decay, sustain, release,
-                    maxAtaque, maxDecay, maxRelease,
+                    minAtaque, maxAtaque, maxDecay, maxRelease,
                     fracA, fracD, fracS, fracR
                 )
 
@@ -269,14 +273,18 @@ fun EditorADSR(
 private fun calcularPuntos(
     w: Float, h: Float, pad: Float,
     ataque: Float, decay: Float, sustain: Float, release: Float,
-    maxAtaque: Float, maxDecay: Float, maxRelease: Float,
+    minAtaque: Float, maxAtaque: Float, maxDecay: Float, maxRelease: Float,
     fracA: Float, fracD: Float, fracS: Float, fracR: Float
 ): List<Offset> {
     val areaW = w - pad * 2
     val areaH = h - pad * 2
 
-    // P0: Pico do ataque (arriba, x proporcional ao tempo)
-    val xA = pad + (ataque / maxAtaque).coerceIn(0f, 1f) * areaW * fracA
+    // P0: Pico do ataque (arriba, x proporcional ao tempo CÚBICO)
+    // ratio = ((ataque - min) / (max - min)) ^ (1/3)
+    val scaleRange = maxAtaque - minAtaque
+    val cubicRatio = ((ataque - minAtaque) / scaleRange).coerceIn(0f, 1f).pow(1f/3f)
+    
+    val xA = pad + cubicRatio * areaW * fracA
     val yA = pad  // tope = nivel 1.0
 
     // P1: Fin do decay (baixada a sustain)

@@ -93,6 +93,9 @@ void VozSampler::activar(int nota, float velocidade, const float *datosMostra,
     mEnvelope.configurar(mAtaqueActual, mDecayActual, mSustainActual,
                          mReleaseActual, kRouboDefecto,
                          static_cast<float>(mFrecuenciaMostra));
+
+    // CLAVE: Pre-cargar RubberBand para que dea audio dende a primeira mostra
+    preCargarTimeStretch();
   } else {
     mTimeStretch.activar(false);
     mRatePitchSuavizado = 1.0f;
@@ -409,12 +412,13 @@ void VozSampler::render(float *bufferSaida, int32_t numFotogramas) {
         dispoñibles = mTsSaidaLonxitude;
 
         // Se aínda non hai mostras (shortfall de RubberBand), usar
-        // last-sample-hold
+        // last-sample-hold suave SEN avanzar o envelope para non perder o ataque.
         if (dispoñibles <= 0) {
+          float envEstatico = mEnvelope.obterNivel();
           for (int32_t i = mostrasXeradas; i < numFotogramas; ++i) {
-            float env = mEnvelope.procesar();
-            mUltimaMostraValida *= 0.995f;
-            float mostra = mUltimaMostraValida * env * mVelocidade;
+            // Desvanecer a última mostra para evitar o clic de DC offset se RubberBand para
+            mUltimaMostraValida *= 0.99f;
+            float mostra = mUltimaMostraValida * envEstatico * mVelocidade;
             bufferSaida[i * 2] += mostra;
             bufferSaida[i * 2 + 1] += mostra;
           }

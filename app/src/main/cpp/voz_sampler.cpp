@@ -298,37 +298,20 @@ void VozSampler::preCargarTimeStretch() {
       !mTimeStretch.estaActivo())
     return;
 
-  int32_t totalPreFill = 0;
-  // Reducimos a precarga para evitar XRuns no fío de audio (callback).
-  // R3 (Finer) é máis pesado, polo que 1024 mostras son un compromiso seguro.
-  constexpr int32_t kMinMostrasPreFill = 1024;
-
-  for (int ronda = 0; ronda < 4 && totalPreFill < kMinMostrasPreFill; ++ronda) {
-    int32_t requiridas = std::max(0, mTimeStretch.obterMostrasRequeridas());
-    if (requiridas <= 0) {
-      int32_t recuperadas = mTimeStretch.recuperar(
-          mTsBufferSaida.data() + totalPreFill,
-          static_cast<int32_t>(kTsBufferTamano) - totalPreFill);
-      totalPreFill += recuperadas;
-      if (recuperadas == 0) {
-        requiridas = std::max(0, mTimeStretch.obterMostrasRequeridas());
-        if (requiridas <= 0) break;
-      } else continue;
-    }
-    requiridas = std::min(requiridas, 1024); // Limitar traballo por ronda
-
+  // Só facemos UNHA ronda de precarga para "quecer" o motor sen bloquear o callback.
+  // 512 mostras son <11ms, o que é seguro para a maioría de CPUs.
+  int32_t requiridas = std::min(512, mTimeStretch.obterMostrasRequeridas());
+  if (requiridas > 0) {
     for (int32_t i = 0; i < requiridas; ++i) {
       mTsBufferEntrada[i] = lerMostraBuffer();
     }
-
-    int32_t producidas = mTimeStretch.procesar(
+    mTsSaidaLonxitude = mTimeStretch.procesar(
         mTsBufferEntrada.data(), requiridas,
-        mTsBufferSaida.data() + totalPreFill,
-        static_cast<int32_t>(kTsBufferTamano) - totalPreFill);
-    totalPreFill += producidas;
+        mTsBufferSaida.data(), static_cast<int32_t>(kTsBufferTamano));
+  } else {
+    mTsSaidaLonxitude = 0;
   }
 
-  mTsSaidaLonxitude = totalPreFill;
   mTsIndiceSaida = 0;
   mUltimaMostraValida = 0.0f;
 }

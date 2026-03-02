@@ -15,19 +15,21 @@ void TimeStretch::configurar(int32_t frecuenciaMostra) {
   }
   mFrecuenciaMostra = frecuenciaMostra;
 
-  // RubberBand R3 (Finer) engine - Mellor calidade e estabilidade para transitorios.
+  // RubberBand R2 (Faster) engine - Máis lixeiro para evitar XRuns en Android.
   //
   // Opcións seleccionadas:
   //   - OptionProcessRealTime: Modo real-time (latencia fixa).
-  //   - OptionEngineFiner: Motor R3 (máxima calidade).
+  //   - OptionEngineFaster: Motor R2 (eficiente).
   //   - OptionPitchHighQuality: Alta calidade no cambio de ton.
-  //   - OptionTransientsCrisp: Optimizado para ataques claros e nítidos.
+  //   - OptionTransientsCrisp: Mellora os ataques.
+  //   - OptionSmoothingOff: Reduce carga de CPU.
   //
   RubberBand::RubberBandStretcher::Options options =
       RubberBand::RubberBandStretcher::OptionProcessRealTime |
-      RubberBand::RubberBandStretcher::OptionEngineFiner |
+      RubberBand::RubberBandStretcher::OptionEngineFaster |
       RubberBand::RubberBandStretcher::OptionPitchHighQuality |
-      RubberBand::RubberBandStretcher::OptionTransientsCrisp;
+      RubberBand::RubberBandStretcher::OptionTransientsCrisp |
+      RubberBand::RubberBandStretcher::OptionSmoothingOff;
 
   mStretcher = std::make_unique<RubberBand::RubberBandStretcher>(
       mFrecuenciaMostra, 1, options, 1.0, 1.0);
@@ -59,11 +61,10 @@ void TimeStretch::reiniciar() {
     mScratchBuffer.assign(4096, 0.0f);
   }
 
-  // CLAVE ANTI-CLIC: Non procesamos silence nin descartamos delay de forma
-  // síncrona para non bloquear a CPU, pero SI gardamos as mostras de latencia
-  // inicial para purgalas asíncronamente no render() e evitar que soe o lixo
-  // inicial do buffer de RubberBand.
-  mMostrasDescartar = static_cast<int32_t>(mStretcher->getStartDelay());
+  // CLAVE ANTI-CLIC: Non descartamos a latencia de RubberBand síncronamente.
+  // Ao deixala, o motor emite mostras de baixo volume dende o frame 0
+  // en vez de silenciarse os primeiros milisegundos, eliminando o pop.
+  mMostrasDescartar = 0;
   mActivo = true;
 }
 

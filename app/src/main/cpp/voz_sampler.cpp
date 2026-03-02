@@ -231,7 +231,7 @@ float VozSampler::lerMostraBuffer() {
   size_t lonxitudeBucle = finBucle - inicioBucle;
   int32_t maxCF = static_cast<int32_t>(lonxitudeBucle / 2);
   int32_t minCF = mTimeStretchActivo.load(std::memory_order_relaxed)
-                      ? kCrossfadeMinimoTimeStretch
+                      ? 1024 // Mínimo maior para que o motor R3 non faga ruido de fase
                       : kCrossfadeMinimo;
 
   // Se o bucle é moi pequeno, o máximo manda
@@ -299,37 +299,28 @@ void VozSampler::preCargarTimeStretch() {
     return;
 
   int32_t totalPreFill = 0;
-  // R2 (Faster) precisa menos pre-carga que R3: ~2048 mostras son suficientes.
-  // Isto evita picos excesivos de CPU no momento do disparo.
-  constexpr int32_t kMinMostrasPreFill = 2048;
+  // Reducimos a precarga para evitar XRuns no fío de audio (callback).
+  // R3 (Finer) é máis pesado, polo que 1024 mostras son un compromiso seguro.
+  constexpr int32_t kMinMostrasPreFill = 1024;
 
-  // Alimentar RubberBand con mostras reais para "quecer" o motor de xeito
-  // rápido.
-  for (int ronda = 0; ronda < 8 && totalPreFill < kMinMostrasPreFill; ++ronda) {
+  for (int ronda = 0; ronda < 4 && totalPreFill < kMinMostrasPreFill; ++ronda) {
     int32_t requiridas = std::max(0, mTimeStretch.obterMostrasRequeridas());
     if (requiridas <= 0) {
-      // RubberBand non necesita entrada; recuperar o que teña
       int32_t recuperadas = mTimeStretch.recuperar(
           mTsBufferSaida.data() + totalPreFill,
           static_cast<int32_t>(kTsBufferTamano) - totalPreFill);
       totalPreFill += recuperadas;
       if (recuperadas == 0) {
-        // Non hai máis datos dispoñibles, intentar alimentar máis
         requiridas = std::max(0, mTimeStretch.obterMostrasRequeridas());
-        if (requiridas <= 0)
-          break;
-      } else {
-        continue; // Temos datos, seguir recuperando
-      }
+        if (requiridas <= 0) break;
+      } else continue;
     }
-    requiridas = std::min(requiridas, static_cast<int32_t>(kTsBufferTamano));
+    requiridas = std::min(requiridas, 1024); // Limitar traballo por ronda
 
-    // Ler mostras crudas do sample buffer
     for (int32_t i = 0; i < requiridas; ++i) {
       mTsBufferEntrada[i] = lerMostraBuffer();
     }
 
-    // Procesar e acumular saída
     int32_t producidas = mTimeStretch.procesar(
         mTsBufferEntrada.data(), requiridas,
         mTsBufferSaida.data() + totalPreFill,

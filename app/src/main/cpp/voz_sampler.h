@@ -150,14 +150,15 @@ private:
   bool mHpInicializado{false};
 
   // Fade-in inicial para evitar clics ao comezar TimeStretch
-  // ~43ms a 48kHz: tempo suficiente para que RubberBand estabilice
+  // ~85ms a 48kHz: tempo suficiente para que RubberBand estabilice
   int32_t mFadeInRestante{0};
-  static constexpr int32_t kFadeInDuracion = 2048;
+  static constexpr int32_t kFadeInDuracion = 4096;
 
   // Pitch shift suavizado para glissando (só modo TimeStretch)
+  // 0.02f = suavizado rápido (~25ms para estabilizar) para boa resposta táctil
   float mRatePitchSuavizado{1.0f};
   float mRatePitchObxectivo{1.0f};
-  float mRateSuavizadoPitch{0.002f};
+  float mRateSuavizadoPitch{0.02f};
 };
 
 } // namespace samplegal

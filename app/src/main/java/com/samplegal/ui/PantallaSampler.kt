@@ -46,10 +46,12 @@ fun PantallaSampler(
     val configuracion = LocalConfiguration.current
     val esLandscape = configuracion.orientation == Configuration.ORIENTATION_LANDSCAPE
 
-    // ── Teclas do piano ──
-    // Retrato: 1 oitava (Do4 a Do5 = 60..72)
-    // Horizontal: 2 oitavas (Do3 a Do5 = 48..72)
-    val rangoMidi = if (esLandscape) 48..72 else 60..72
+    // ── Teclas do piano dinámicas ──
+    var notaBaseMidi by remember { mutableIntStateOf(if (esLandscape) 48 else 60) }
+    val rangoMidi = remember(notaBaseMidi, esLandscape) { 
+        val numTeclas = if (esLandscape) 24 else 12
+        notaBaseMidi..(notaBaseMidi + numTeclas)
+    }
     val teclasPiano = remember(rangoMidi) { PianoModel.xerarTeclas(rangoMidi.first, rangoMidi.last) }
 
     // ── Estado da UI ──────────────────────────────────────────────────────────
@@ -461,6 +463,10 @@ fun PantallaSampler(
             },
             onNotaDesactivada = { nota ->
                 if (motorActivo) MotorAudioNativo.deterNota(nota)
+            },
+            onDesprazar = { delta ->
+                val novaBase = (notaBaseMidi + delta).coerceIn(0, 100)
+                notaBaseMidi = novaBase
             },
             teclas = teclasPiano,
             modifier = Modifier.fillMaxWidth()

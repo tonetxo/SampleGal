@@ -88,6 +88,7 @@ public:
   void activarTimeStretch(bool activo);
   void definirADSR(float ataque, float decay, float sustain, float release);
   void definirSuavizadoPitch(float rate);
+  void recortarMostra();
 
   void definirEfectosMezcla(float valor);
   void activarReverb(bool activo);

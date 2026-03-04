@@ -267,6 +267,36 @@ void MotorAudio::definirSuavizadoPitch(float rate) {
   mVoicePool.definirSuavizadoPitchAll(rate);
 }
 
+void MotorAudio::recortarMostra() {
+  if (mDatosMostra.empty()) return;
+
+  float bi = mInicioBucleNorm.load() * static_cast<float>(mDatosMostra.size());
+  float bf = mFinBucleNorm.load() * static_cast<float>(mDatosMostra.size());
+  
+  size_t inicio = static_cast<size_t>(std::clamp(bi, 0.0f, static_cast<float>(mDatosMostra.size() - 1)));
+  size_t fin = static_cast<size_t>(std::clamp(bf, 0.0f, static_cast<float>(mDatosMostra.size())));
+
+  if (fin <= inicio) return;
+
+  // Forzar silencio antes de cambiar o buffer
+  mVoicePool.forzarLibre();
+  
+  std::vector<float> novoBuffer(mDatosMostra.begin() + inicio, mDatosMostra.begin() + fin);
+  
+  // Usar swap pendente para seguridade no fío de audio
+  int_fast16_t retries = 0;
+  while (mHaiMostraPendente.load(std::memory_order_acquire) && retries++ < 1000) {
+    std::this_thread::yield();
+  }
+  
+  mMostraPendente.swap(novoBuffer);
+  mHaiMostraPendente.store(true, std::memory_order_release);
+  
+  // Reiniciar marcadores ao 0-100% da nova mostra
+  mInicioBucleNorm.store(0.0f);
+  mFinBucleNorm.store(1.0f);
+}
+
 void MotorAudio::definirEfectosMezcla(float valor) {
   mEfectosMezcla.store(std::clamp(valor, 0.0f, 1.0f));
 }

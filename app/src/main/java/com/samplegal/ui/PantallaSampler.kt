@@ -199,7 +199,21 @@ fun PantallaSampler(
                     motorActivo = true
                 }
             },
-            onCortar          = { },
+            onCortar          = {
+                MotorAudioNativo.recortarMostra()
+                // Actualizar UI cos novos datos (esperamos un pouco a que o motor faga o swap)
+                coroutineScope.launch {
+                    delay(100L)
+                    val novaMostra = MotorAudioNativo.obterDatosMostra()
+                    if (novaMostra != null) {
+                        datosMostra = novaMostra
+                        inicioBucle = 0.0f
+                        finBucle    = 1.0f
+                        // Persistir a mostra recortada
+                        com.samplegal.utils.PersistenciaEstado.gardarPCM(contexto, novaMostra)
+                    }
+                }
+            },
             onToggleGravacion = {
                 coroutineScope.launch {
                     if (estaGravando) {

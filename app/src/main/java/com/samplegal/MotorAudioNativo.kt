@@ -86,11 +86,11 @@ object MotorAudioNativo {
      */
     external fun definirADSR(ataque: Float, decay: Float, sustain: Float, release: Float)
 
-    /**
-     * Define o suavizado de pitch para glissando (só modo TimeStretch).
-     * @param rate  cantidade de suavizado (0.01 = máis suave, 0.5 = máis directo)
-     */
+    /** Define o suavizado de pitch para glissando (só modo TimeStretch). */
     external fun definirSuavizadoPitch(rate: Float)
+
+    /** Recorta a mostra actual usando os marcadores de bucle como límites. */
+    external fun recortarMostra()
 
     /** Define o nivel de mestura dos efectos (0.0 - 1.0) */
     external fun definirEfectosMezcla(valor: Float)

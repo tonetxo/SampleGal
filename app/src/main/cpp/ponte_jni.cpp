@@ -178,6 +178,13 @@ Java_com_samplegal_MotorAudioNativo_definirSuavizadoPitch(JNIEnv * /*env*/,
 }
 
 JNIEXPORT void JNICALL
+Java_com_samplegal_MotorAudioNativo_recortarMostra(JNIEnv * /*env*/,
+                                                   jobject /*obj*/) {
+  if (gMotor)
+    gMotor->recortarMostra();
+}
+
+JNIEXPORT void JNICALL
 Java_com_samplegal_MotorAudioNativo_definirEfectosMezcla(JNIEnv * /*env*/,
                                                           jobject /*obj*/,
                                                           jfloat valor) {

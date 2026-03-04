@@ -32,7 +32,12 @@ VozSampler::VozSampler() {
 
 VozSampler::~VozSampler() = default;
 
-int32_t VozSampler::obterLatenciaInicial() const { return 2048; }
+int32_t VozSampler::obterLatenciaInicial() const {
+  if (mTimeStretcher && mTimeStretchActivo.load(std::memory_order_relaxed)) {
+    return mTimeStretcher->obterLatenciaInicial();
+  }
+  return 0;
+}
 
 void VozSampler::activar(int nota, float velocidade, float ton,
                          const float *datosMostra, size_t lonxitudeMostra,
@@ -280,10 +285,7 @@ void VozSampler::render(float *bufferSaida, int32_t numFotogramas) {
 
 void VozSampler::renderStretch(float *bufferSaida, int32_t numFotogramas,
                                size_t iniB, size_t finB, bool bucle) {
-  // Asegurar que os buffers RT teñen tamaño suficiente (sen alocación no caso
-  // común)
-  if (static_cast<size_t>(numFotogramas) > mBufferEntradaRT.size()) {
-    mBufferEntradaRT.resize(numFotogramas);
+  if (static_cast<size_t>(numFotogramas) > mBufferSaidaRT.size()) {
     mBufferSaidaRT.resize(numFotogramas);
   }
 
@@ -291,22 +293,30 @@ void VozSampler::renderStretch(float *bufferSaida, int32_t numFotogramas,
   size_t lonB = (finB > iniB) ? (finB - iniB) : 0;
   size_t cfLen = calcularLonxitudeCrossfade(lonB, cfPercent, bucle);
 
-  // Recoller audio de entrada con bucle e crossfade PRE-stretch
-  for (int32_t i = 0; i < numFotogramas; ++i) {
-    float mostra = 0.0f;
-    size_t idx = static_cast<size_t>(mPosicion);
-
-    if (idx < mLonxitudeMostra) {
-      mostra = mDatosMostra[idx];
-      mostra = aplicarCrossfadeBucle(mostra, iniB, finB, cfLen);
-    }
-
-    mBufferEntradaRT[i] = mostra;
-    avanzarPosicion(1.0, bucle, iniB, finB, lonB);
+  int chunkSize = 256;
+  if (static_cast<size_t>(chunkSize) > mBufferEntradaRT.size()) {
+    mBufferEntradaRT.resize(chunkSize);
   }
 
-  bool haiDatos = mTimeStretcher->procesar(
-      mBufferEntradaRT.data(), mBufferSaidaRT.data(), numFotogramas);
+  // Paradigma Demand-Driven: Enviar datos ata ter suficientes para renderizar a
+  // saída. Evita a inxección de clics por falta de datos e problemas de fase en
+  // bloques FFT.
+  while (estaActiva() && mTimeStretcher->dispoñibles() < numFotogramas) {
+    for (int i = 0; i < chunkSize; ++i) {
+      // Ler con interpolación linear (mitiga ruído cuantización)
+      float mostra = lerMostraBuffer();
+      // O crossfade aplícase no loop SE é necesario sen romper avances
+      mostra = aplicarCrossfadeBucle(mostra, iniB, finB, cfLen);
+      mBufferEntradaRT[i] = mostra;
+
+      avanzarPosicion(1.0, bucle, iniB, finB, lonB);
+    }
+    mTimeStretcher->procesarEntrada(mBufferEntradaRT.data(), chunkSize);
+  }
+
+  // Recupera o procesado de RubberBand
+  bool haiDatos =
+      mTimeStretcher->recuperarSaida(mBufferSaidaRT.data(), numFotogramas);
   mMostrasProcesadas += numFotogramas;
 
   for (int32_t i = 0; i < numFotogramas; ++i) {

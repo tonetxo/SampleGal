@@ -24,14 +24,12 @@ public:
   void definirRatioPitch(float ratio);
 
   /**
-   * Procesa un bloque de entrada e produce saída con pitch shift.
-   * @param bufferEntrada Entrada (mono ou estéreo)
-   * @param bufferSaida Saída (mesmo tamaño que entrada)
-   * @param numFotogramas Número de fotogramas
-   * @return true se houbo procesamento, false se está en bypass
+   * API granular para uso demand-driven (empurrar ata obter suficiente saída)
    */
-  bool procesar(const float *bufferEntrada, float *bufferSaida,
-                int32_t numFotogramas);
+  int obterLatenciaInicial() const;
+  int dispoñibles() const;
+  void procesarEntrada(const float *bufferEntrada, int32_t numFotogramas);
+  bool recuperarSaida(float *bufferSaida, int32_t numFotogramas);
 
   void reiniciar();
   bool estaListo() const { return mEstáListo.load(std::memory_order_relaxed); }

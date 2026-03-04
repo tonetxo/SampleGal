@@ -48,47 +48,53 @@ void TimeStretcher::activar(bool activo) {
   mActivo.store(activo, std::memory_order_relaxed);
 }
 
-bool TimeStretcher::procesar(const float *bufferEntrada, float *bufferSaida,
-                             int32_t numFotogramas) {
-  // Se NON está activo, pasar entrada directamente á saída (bypass)
-  if (!mActivo.load(std::memory_order_relaxed)) {
-    if (bufferEntrada && bufferSaida) {
-      std::memcpy(bufferSaida, bufferEntrada,
-                  numFotogramas * mCanles * sizeof(float));
-    } else if (bufferSaida) {
-      std::fill(bufferSaida, bufferSaida + numFotogramas * mCanles, 0.0f);
-    }
-    return false;
+int TimeStretcher::obterLatenciaInicial() const {
+  if (mStretcher && mActivo.load(std::memory_order_relaxed)) {
+    // RubberBand indica a latencia en ciclos internos, usámolo
+    return static_cast<int>(mStretcher->getStartDelay());
+  }
+  return 0;
+}
+
+int TimeStretcher::dispoñibles() const {
+  if (!mActivo.load(std::memory_order_relaxed) || !mStretcher ||
+      !mEstáListo.load(std::memory_order_relaxed)) {
+    return 0; // en bypass ou non listo non acumulamos internamente
+  }
+  return static_cast<int>(mStretcher->available());
+}
+
+void TimeStretcher::procesarEntrada(const float *bufferEntrada,
+                                    int32_t numFotogramas) {
+  if (!mActivo.load(std::memory_order_relaxed) || !mStretcher ||
+      !mEstáListo.load(std::memory_order_relaxed)) {
+    return;
   }
 
-  if (!mEstáListo.load(std::memory_order_relaxed) || !mStretcher) {
-    if (bufferSaida) {
-      std::fill(bufferSaida, bufferSaida + numFotogramas * mCanles, 0.0f);
-    }
-    return false;
-  }
-
-  // Copiar entrada ao buffer temporal pre-alocado
   if (static_cast<size_t>(numFotogramas * mCanles) > mBufferTemp.size()) {
     mBufferTemp.resize(numFotogramas * mCanles);
   }
   std::memcpy(mBufferTemp.data(), bufferEntrada,
               numFotogramas * mCanles * sizeof(float));
-
-  // Punteiros en stack (evita malloc de std::vector no fío RT)
   float *entradaPtr = mBufferTemp.data();
-  float *saidaPtr = bufferSaida;
 
-  // Procesar con RubberBand
   mStretcher->process(&entradaPtr, numFotogramas, false);
+}
+
+bool TimeStretcher::recuperarSaida(float *bufferSaida, int32_t numFotogramas) {
+  if (!mActivo.load(std::memory_order_relaxed) || !mStretcher ||
+      !mEstáListo.load(std::memory_order_relaxed)) {
+    std::fill(bufferSaida, bufferSaida + numFotogramas * mCanles, 0.0f);
+    return false;
+  }
 
   size_t dispoñible = mStretcher->available();
-
   if (dispoñible >= static_cast<size_t>(numFotogramas)) {
+    float *saidaPtr = bufferSaida;
     mStretcher->retrieve(&saidaPtr, numFotogramas);
     return true;
   } else {
-    // Non hai datos abondo (warm-up)
+    // Devolvemos silencios se piden máis do que hai
     std::fill(bufferSaida, bufferSaida + numFotogramas * mCanles, 0.0f);
     return false;
   }

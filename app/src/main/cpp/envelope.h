@@ -2,8 +2,6 @@
 #include <algorithm>
 #include <cstdint>
 
-#include <atomic>
-
 namespace samplegal {
 
 enum class EstadoEnvelope {
@@ -37,7 +35,7 @@ public:
   }
 
 private:
-  std::atomic<EstadoEnvelope> mEstado{EstadoEnvelope::LIBRE};
+  EstadoEnvelope mEstado{EstadoEnvelope::LIBRE};
   float mNivel{0.0f};
   float mNivelSustain{0.8f};
 

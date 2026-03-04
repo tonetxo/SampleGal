@@ -1,8 +1,10 @@
 #pragma once
 #include "envelope.h"
 #include "time_stretcher.h"
+#include <array>
 #include <atomic>
 #include <memory>
+#include <mutex>
 #include <vector>
 
 namespace samplegal {
@@ -11,9 +13,10 @@ using EstadoVoz = EstadoEnvelope;
 
 /**
  * VozSampler: reproduce un buffer PCM con pitch shifting.
- * 
+ *
  * Usa unha instancia de TimeStretcher (RubberBand) por voz para evitar
- * discontinuidades de fase. O crossfade faise na SAÍDA, non na entrada.
+ * discontinuidades de fase. O crossfade faise na ENTRADA (pre-stretch)
+ * en modo Stretch e na saída en modo Normal.
  */
 class VozSampler {
 public:
@@ -53,9 +56,32 @@ public:
   int32_t obterLatenciaInicial() const;
 
 private:
+  // --- Funcións auxiliares extraídas ---
   static float notaAFrecuencia(int nota);
   float lerMostraBuffer();
-  
+
+  /** Calcula a lonxitude do crossfade en mostras */
+  size_t calcularLonxitudeCrossfade(size_t lonBucle, float cfPercent,
+                                    bool bucle) const;
+
+  /** Aplica o crossfade equal-power no punto de loop */
+  float aplicarCrossfadeBucle(float mostra, size_t iniB, size_t finB,
+                              size_t cfLen) const;
+
+  /** Xestiona a transición de voice-stealing (nota pendente) */
+  bool procesarNotaPendente(float &env);
+
+  /** Avanza posición e xestiona o wrapping do bucle */
+  void avanzarPosicion(double incremento, bool bucle, size_t iniB, size_t finB,
+                       size_t lonB);
+
+  // --- Camiños de render separados ---
+  void renderStretch(float *bufferSaida, int32_t numFotogramas, size_t iniB,
+                     size_t finB, bool bucle);
+  void renderNormal(float *bufferSaida, int32_t numFotogramas, size_t iniB,
+                    size_t finB, bool bucle);
+
+  // --- Estado da voz ---
   int mNotaActual{-1};
   float mFrecuencia{440.0f};
   float mVelocidade{1.0f};
@@ -81,10 +107,12 @@ private:
   // TimeStretcher (RubberBand) - UN por voz
   std::unique_ptr<TimeStretcher> mTimeStretcher;
   std::atomic<bool> mTimeStretchActivo{false};
-  
-  // Buffer para audio procesado por RubberBand
-  std::vector<float> mBufferRubberBand;
-  
+
+  // Buffers pre-alocados para o fío RT (evitan malloc)
+  std::vector<float> mBufferEntradaRT;
+  std::vector<float> mBufferSaidaRT;
+  static constexpr int32_t kBufferRTSize = 1024;
+
   // Contador para latencia inicial
   int32_t mMostrasProcesadas{0};
   int32_t mLatenciaInicial{0};
@@ -102,7 +130,7 @@ private:
   float mRatePitchSuavizado{1.0f};
   float mRatePitchObxectivo{1.0f};
   float mRateSuavizadoPitch{0.05f};
-  
+
   // Datos pendentes para voice-stealing
   int mNotaPendente{-1};
   float mVelocidadePendente{0.0f};

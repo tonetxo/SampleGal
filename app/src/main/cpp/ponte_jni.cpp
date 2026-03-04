@@ -1,13 +1,14 @@
 #include "motor_audio.h"
 #include <android/log.h>
 #include <jni.h>
+#include <memory>
 
 #define LOG_TAG "PonteJNI"
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, __VA_ARGS__)
 
-// Instancia global do motor de audio (singleton)
-static samplegal::MotorAudio *gMotor = nullptr;
+// Instancia global do motor de audio (singleton con propiedade clara)
+static std::unique_ptr<samplegal::MotorAudio> gMotor;
 
 extern "C" {
 
@@ -16,8 +17,8 @@ extern "C" {
 
 JNIEXPORT void JNICALL Java_com_samplegal_MotorAudioNativo_inicializar(
     JNIEnv * /*env*/, jobject /*obj*/) {
-  if (gMotor == nullptr) {
-    gMotor = new samplegal::MotorAudio();
+  if (!gMotor) {
+    gMotor = std::make_unique<samplegal::MotorAudio>();
   }
   if (!gMotor->inicializar()) {
     LOGE("Fallou a inicialización do MotorAudio");
@@ -177,41 +178,32 @@ Java_com_samplegal_MotorAudioNativo_definirSuavizadoPitch(JNIEnv * /*env*/,
     gMotor->definirSuavizadoPitch(rate);
 }
 
-JNIEXPORT void JNICALL
-Java_com_samplegal_MotorAudioNativo_recortarMostra(JNIEnv * /*env*/,
-                                                   jobject /*obj*/) {
+JNIEXPORT void JNICALL Java_com_samplegal_MotorAudioNativo_recortarMostra(
+    JNIEnv * /*env*/, jobject /*obj*/) {
   if (gMotor)
     gMotor->recortarMostra();
 }
 
-JNIEXPORT void JNICALL
-Java_com_samplegal_MotorAudioNativo_definirEfectosMezcla(JNIEnv * /*env*/,
-                                                          jobject /*obj*/,
-                                                          jfloat valor) {
+JNIEXPORT void JNICALL Java_com_samplegal_MotorAudioNativo_definirEfectosMezcla(
+    JNIEnv * /*env*/, jobject /*obj*/, jfloat valor) {
   if (gMotor)
     gMotor->definirEfectosMezcla(valor);
 }
 
-JNIEXPORT void JNICALL
-Java_com_samplegal_MotorAudioNativo_activarReverb(JNIEnv * /*env*/,
-                                                   jobject /*obj*/,
-                                                   jboolean activo) {
+JNIEXPORT void JNICALL Java_com_samplegal_MotorAudioNativo_activarReverb(
+    JNIEnv * /*env*/, jobject /*obj*/, jboolean activo) {
   if (gMotor)
     gMotor->activarReverb(activo == JNI_TRUE);
 }
 
-JNIEXPORT void JNICALL
-Java_com_samplegal_MotorAudioNativo_activarDelay(JNIEnv * /*env*/,
-                                                  jobject /*obj*/,
-                                                  jboolean activo) {
+JNIEXPORT void JNICALL Java_com_samplegal_MotorAudioNativo_activarDelay(
+    JNIEnv * /*env*/, jobject /*obj*/, jboolean activo) {
   if (gMotor)
     gMotor->activarDelay(activo == JNI_TRUE);
 }
 
-JNIEXPORT void JNICALL
-Java_com_samplegal_MotorAudioNativo_activarDelayLoopSync(JNIEnv * /*env*/,
-                                                          jobject /*obj*/,
-                                                          jboolean activo) {
+JNIEXPORT void JNICALL Java_com_samplegal_MotorAudioNativo_activarDelayLoopSync(
+    JNIEnv * /*env*/, jobject /*obj*/, jboolean activo) {
   if (gMotor)
     gMotor->activarDelayLoopSync(activo == JNI_TRUE);
 }

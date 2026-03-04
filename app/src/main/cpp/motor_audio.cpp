@@ -83,21 +83,24 @@ void MotorAudio::procesarEventos() {
 
       float bi = mInicioBucleNorm.load() * mDatosMostra.size();
       float bf = mFinBucleNorm.load() * mDatosMostra.size();
-      
-      // Se NON é bucle (botón Play), empezamos sempre dende o principio absoluto (0.0)
-      // Se É bucle (teclado), respectamos o modo (ALL=0.0 / LOOP=bi)
-      double posIni = (!evento.conBucle) ? 0.0 : ((mModoBucle.load() == 1) ? static_cast<double>(bi) : 0.0);
+
+      // Se NON é bucle (botón Play), empezamos sempre dende o principio
+      // absoluto (0.0) Se É bucle (teclado), respectamos o modo (ALL=0.0 /
+      // LOOP=bi)
+      double posIni =
+          (!evento.conBucle)
+              ? 0.0
+              : ((mModoBucle.load() == 1) ? static_cast<double>(bi) : 0.0);
 
       // 1. Configurar bucle e crossfade primeiro
       mVoicePool.definirPuntosBucleAll(static_cast<size_t>(bi),
                                        static_cast<size_t>(bf));
       mVoicePool.definirCrossfadeAll(mCrossfadeNorm.load());
 
-      mVoicePool.notaActivada(evento.nota, mIntensidade.load(), mTon.load(),
-                              mDatosMostra.empty() ? nullptr
-                                                   : mDatosMostra.data(),
-                              mDatosMostra.size(), kFrecuenciaMostra, posIni,
-                              evento.conBucle);
+      mVoicePool.notaActivada(
+          evento.nota, mIntensidade.load(), mTon.load(),
+          mDatosMostra.empty() ? nullptr : mDatosMostra.data(),
+          mDatosMostra.size(), kFrecuenciaMostra, posIni, evento.conBucle);
     } else {
       mVoicePool.notaDesactivada(evento.nota);
     }
@@ -128,47 +131,55 @@ oboe::DataCallbackResult MotorAudio::onAudioReady(oboe::AudioStream *fluxo,
   std::fill(saida, saida + numFotogramas * 2, 0.0f);
   mVoicePool.render(saida, numFotogramas);
 
-  // --- Procesamento de Efectos ---
-  const float mixFx = mEfectosMezcla.load(std::memory_order_relaxed);
+  // --- Procesamento de Efectos (só reconfigura se cambiaron os parámetros) ---
   const bool reverbOn = mReverbActiva.load(std::memory_order_relaxed);
   const bool delayOn = mDelayActivo.load(std::memory_order_relaxed);
-  const bool syncOn = mDelayLoopSync.load(std::memory_order_relaxed);
 
-  if (reverbOn) {
-    mReverb.configurar(mixFx, 0.85f); // Room size fixo por agora
-  }
-  if (delayOn) {
-    int32_t tempoDelay = 12000; // 250ms por defecto (1/4 de segundo a 48k)
-    if (syncOn && !mDatosMostra.empty()) {
+  if (mEfectosDirty.exchange(false, std::memory_order_relaxed)) {
+    const float mixFx = mEfectosMezcla.load(std::memory_order_relaxed);
+    const bool syncOn = mDelayLoopSync.load(std::memory_order_relaxed);
+    if (reverbOn) {
+      mReverb.configurar(mixFx, 0.85f);
+    }
+    if (delayOn) {
+      int32_t tempoDelay = 12000;
+      if (syncOn && !mDatosMostra.empty()) {
         float bi = mInicioBucleNorm.load() * mDatosMostra.size();
         float bf = mFinBucleNorm.load() * mDatosMostra.size();
-        if (bf > bi) tempoDelay = static_cast<int32_t>(bf - bi);
+        if (bf > bi)
+          tempoDelay = static_cast<int32_t>(bf - bi);
+      }
+      mDelay.configurar(tempoDelay, 0.4f, mixFx);
     }
-    mDelay.configurar(tempoDelay, 0.4f, mixFx);
   }
 
   if (reverbOn || delayOn) {
     for (int i = 0; i < numFotogramas; ++i) {
-        float mono = (saida[i * 2] + saida[i * 2 + 1]) * 0.5f;
-        float procesada = mono;
-        
-        if (delayOn) procesada = mDelay.procesar(procesada);
-        if (reverbOn) procesada = mReverb.procesar(procesada);
-        
-        // Sumar efecto (wet) ao sinal orixinal (dry)
-        // O sinal xa ven mezclado se o procesador interno o fai, 
-        // pero aquí podemos facer un bypass ou suma paralela.
-        // Como o procesar(mono) xa devolve dry/wet mix interno, 
-        // simplemente asignamos ou sumamos segundo desexemos.
-        saida[i * 2] = procesada;
-        saida[i * 2 + 1] = procesada;
+      float mono = (saida[i * 2] + saida[i * 2 + 1]) * 0.5f;
+      float procesada = mono;
+
+      if (delayOn)
+        procesada = mDelay.procesar(procesada);
+      if (reverbOn)
+        procesada = mReverb.procesar(procesada);
+
+      // Sumar efecto (wet) ao sinal orixinal (dry)
+      // O sinal xa ven mezclado se o procesador interno o fai,
+      // pero aquí podemos facer un bypass ou suma paralela.
+      // Como o procesar(mono) xa devolve dry/wet mix interno,
+      // simplemente asignamos ou sumamos segundo desexemos.
+      saida[i * 2] = procesada;
+      saida[i * 2 + 1] = procesada;
     }
   }
 
   const float volume = mVolume.load(std::memory_order_relaxed);
   float nivelPico = 0.0f;
   for (int i = 0; i < numFotogramas * 2; ++i) {
-    saida[i] = std::tanh(saida[i] * volume);
+    float x = saida[i] * volume;
+    // Aproximación rápida de tanh (polinomio racional, ~3x máis rápido)
+    float x2 = x * x;
+    saida[i] = x * (27.0f + x2) / (27.0f + 9.0f * x2);
     nivelPico = std::max(nivelPico, std::abs(saida[i]));
   }
   mNivelVU.store(mNivelVU.load() * 0.9f + nivelPico * 0.1f,
@@ -272,30 +283,36 @@ void MotorAudio::definirSuavizadoPitch(float rate) {
 }
 
 void MotorAudio::recortarMostra() {
-  if (mDatosMostra.empty()) return;
+  if (mDatosMostra.empty())
+    return;
 
   float bi = mInicioBucleNorm.load() * static_cast<float>(mDatosMostra.size());
   float bf = mFinBucleNorm.load() * static_cast<float>(mDatosMostra.size());
-  
-  size_t inicio = static_cast<size_t>(std::clamp(bi, 0.0f, static_cast<float>(mDatosMostra.size() - 1)));
-  size_t fin = static_cast<size_t>(std::clamp(bf, 0.0f, static_cast<float>(mDatosMostra.size())));
 
-  if (fin <= inicio) return;
+  size_t inicio = static_cast<size_t>(
+      std::clamp(bi, 0.0f, static_cast<float>(mDatosMostra.size() - 1)));
+  size_t fin = static_cast<size_t>(
+      std::clamp(bf, 0.0f, static_cast<float>(mDatosMostra.size())));
+
+  if (fin <= inicio)
+    return;
 
   // Forzar silencio antes de cambiar o buffer
   mVoicePool.forzarLibre();
-  
-  std::vector<float> novoBuffer(mDatosMostra.begin() + inicio, mDatosMostra.begin() + fin);
-  
+
+  std::vector<float> novoBuffer(mDatosMostra.begin() + inicio,
+                                mDatosMostra.begin() + fin);
+
   // Usar swap pendente para seguridade no fío de audio
   int_fast16_t retries = 0;
-  while (mHaiMostraPendente.load(std::memory_order_acquire) && retries++ < 1000) {
+  while (mHaiMostraPendente.load(std::memory_order_acquire) &&
+         retries++ < 1000) {
     std::this_thread::yield();
   }
-  
+
   mMostraPendente.swap(novoBuffer);
   mHaiMostraPendente.store(true, std::memory_order_release);
-  
+
   // Reiniciar marcadores ao 0-100% da nova mostra
   mInicioBucleNorm.store(0.0f);
   mFinBucleNorm.store(1.0f);
@@ -303,23 +320,33 @@ void MotorAudio::recortarMostra() {
 
 void MotorAudio::definirEfectosMezcla(float valor) {
   mEfectosMezcla.store(std::clamp(valor, 0.0f, 1.0f));
+  mEfectosDirty.store(true, std::memory_order_relaxed);
 }
 
 void MotorAudio::activarReverb(bool activo) {
   mReverbActiva.store(activo);
-  if (!activo) mReverb.reiniciar();
+  if (!activo)
+    mReverb.reiniciar();
+  mEfectosDirty.store(true, std::memory_order_relaxed);
 }
 
 void MotorAudio::activarDelay(bool activo) {
   mDelayActivo.store(activo);
-  if (!activo) mDelay.reiniciar();
+  if (!activo)
+    mDelay.reiniciar();
+  mEfectosDirty.store(true, std::memory_order_relaxed);
 }
 
 void MotorAudio::activarDelayLoopSync(bool activo) {
   mDelayLoopSync.store(activo);
+  mEfectosDirty.store(true, std::memory_order_relaxed);
 }
 
-bool MotorAudio::cargarMostra(const char *ruta) { return true; }
+bool MotorAudio::cargarMostra(const char * /*ruta*/) {
+  // TODO: Implementar carga directa de ficheiros (WAV/OGG) se necesario.
+  // Por agora, toda a carga faise vía cargarMostraPCM() desde Kotlin.
+  return false;
+}
 
 bool MotorAudio::cargarMostraPCM(const float *datos, size_t numMostras) {
   if (datos == nullptr || numMostras == 0 ||
@@ -352,7 +379,7 @@ void MotorAudio::obterDatosMostra(const float **datos,
   }
 }
 
-float MotorAuodio::obterPosicionReproducion() const {
+float MotorAudio::obterPosicionReproducion() const {
   return mVoicePool.obterPosicionRelativa();
 }
 

@@ -1,5 +1,4 @@
 #include "voice_pool.h"
-#include <algorithm>
 
 namespace samplegal {
 
@@ -14,43 +13,38 @@ VozSampler *VoicePool::atoparVozLibre() {
 }
 
 VozSampler *VoicePool::atoparVozParaRoubar() {
-  // Prioridade de roubo (de menor a maior impacto audible):
-  // 1. Voces xa LIBRE (deberían estar en silencio)
-  // 2. Voces en ROUBANDO (xa están sendo roubadas)
-  // 3. Voces en LIBERANDO (release en curso)
-  // 4. Voces en MANTEMENTO (sustain, menos perceptible)
-  // 5. Voces en DECAENDO
-  // 6. Voces en ATACANDO (evitar sempre que sexa posible)
+  // Prioridade de roubo (menor valor = menor impacto audible):
+  // LIBRE=0, ROUBANDO=1, LIBERANDO=2, MANTEMENTO=3, DECAENDO=4, ATACANDO=5
+  auto prioridade = [](EstadoVoz e) -> int {
+    switch (e) {
+    case EstadoVoz::LIBRE:
+      return 0;
+    case EstadoVoz::ROUBANDO:
+      return 1;
+    case EstadoVoz::LIBERANDO:
+      return 2;
+    case EstadoVoz::MANTEMENTO:
+      return 3;
+    case EstadoVoz::DECAENDO:
+      return 4;
+    case EstadoVoz::ATACANDO:
+      return 5;
+    default:
+      return 6;
+    }
+  };
 
-  for (auto &voz : mVoces) {
-    if (voz.obterEstado() == EstadoVoz::LIBRE)
-      return &voz;
-  }
-  for (auto &voz : mVoces) {
-    if (voz.obterEstado() == EstadoVoz::ROUBANDO)
-      return &voz;
-  }
-  for (auto &voz : mVoces) {
-    if (voz.obterEstado() == EstadoVoz::LIBERANDO)
-      return &voz;
-  }
-  for (auto &voz : mVoces) {
-    if (voz.obterEstado() == EstadoVoz::MANTEMENTO)
-      return &voz;
-  }
-  for (auto &voz : mVoces) {
-    if (voz.obterEstado() == EstadoVoz::DECAENDO)
-      return &voz;
-  }
-  // Fallback: atopar a voz con menor nivel de volume actual para minimizar o
-  // clic
   VozSampler *mellorCandidata = &mVoces[0];
-  float minNivel = 2.0f; // Máximo é 1.0
-  for (auto &voz : mVoces) {
-    float nivel = voz.obterNivel();
-    if (nivel < minNivel) {
-      minNivel = nivel;
-      mellorCandidata = &voz;
+  int mellorPrioridade = prioridade(mellorCandidata->obterEstado());
+  float mellorNivel = mellorCandidata->obterNivel();
+
+  for (size_t i = 1; i < mVoces.size(); ++i) {
+    int p = prioridade(mVoces[i].obterEstado());
+    float n = mVoces[i].obterNivel();
+    if (p < mellorPrioridade || (p == mellorPrioridade && n < mellorNivel)) {
+      mellorCandidata = &mVoces[i];
+      mellorPrioridade = p;
+      mellorNivel = n;
     }
   }
   return mellorCandidata;
@@ -68,11 +62,12 @@ void VoicePool::notaActivada(int nota, float intensidade, float ton,
 
   if (!vozSeleccionada->estaActiva()) {
     vozSeleccionada->activar(nota, intensidade, ton, datosMostra,
-                             lonxitudeMostra, frecuenciaMostra,
-                             posicionInicial, conBucle);
+                             lonxitudeMostra, frecuenciaMostra, posicionInicial,
+                             conBucle);
   } else {
     vozSeleccionada->roubar(nota, intensidade, ton, datosMostra,
-                            lonxitudeMostra, frecuenciaMostra, posicionInicial, conBucle);
+                            lonxitudeMostra, frecuenciaMostra, posicionInicial,
+                            conBucle);
   }
 }
 

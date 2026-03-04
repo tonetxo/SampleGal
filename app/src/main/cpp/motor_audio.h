@@ -1,7 +1,7 @@
 #pragma once
+#include "efectos.h"
 #include "gravacion.h"
 #include "voice_pool.h"
-#include "efectos.h"
 #include <array>
 #include <atomic>
 #include <memory>
@@ -151,6 +151,7 @@ private:
   std::atomic<bool> mReverbActiva{false};
   std::atomic<bool> mDelayActivo{false};
   std::atomic<bool> mDelayLoopSync{true};
+  std::atomic<bool> mEfectosDirty{true};
 
   ColaSPSC<128> mColaEventos;
   std::atomic<int32_t> mXRunCount{0};

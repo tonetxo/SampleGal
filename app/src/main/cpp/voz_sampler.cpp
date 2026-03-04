@@ -37,7 +37,8 @@ int32_t VozSampler::obterLatenciaInicial() const {
 
 void VozSampler::activar(int nota, float velocidade, float ton,
                          const float *datosMostra, size_t lonxitudeMostra,
-                         int32_t frecuenciaMostra, double posicionInicial) {
+                         int32_t frecuenciaMostra, double posicionInicial,
+                         bool conBucle) {
   mFrecuenciaMostra = frecuenciaMostra;
   mVelocidade = velocidade;
 
@@ -48,6 +49,10 @@ void VozSampler::activar(int nota, float velocidade, float ton,
   mDatosMostra = datosMostra;
   mLonxitudeMostra = lonxitudeMostra;
   mPosicion = posicionInicial;
+
+  size_t iniB = mInicioBucle.load(std::memory_order_relaxed);
+  size_t finB = mFinBucle.load(std::memory_order_relaxed);
+  mBucleActivo.store(conBucle && (finB > iniB), std::memory_order_relaxed);
 
   static constexpr float kFrecBase = 261.63f;
   mRatePitchObxectivo = static_cast<float>(mFrecuencia) / kFrecBase;
@@ -84,13 +89,15 @@ void VozSampler::activar(int nota, float velocidade, float ton,
 
 void VozSampler::roubar(int nota, float velocidade, float ton,
                         const float *datosMostra, size_t lonxitudeMostra,
-                        int32_t frecuenciaMostra, double posicionInicial) {
+                        int32_t frecuenciaMostra, double posicionInicial,
+                        bool conBucle) {
   mNotaPendente = nota; mVelocidadePendente = velocidade; mTonPendente = ton;
   mDatosMostraPendente = datosMostra; mLonxitudeMostraPendente = lonxitudeMostra;
   mFrecuenciaMostraPendente = frecuenciaMostra; mPosicionPendente = posicionInicial;
+  mBuclePendente = conBucle;
 
   if (mEnvelope.obterEstado() == EstadoVoz::LIBRE || mEnvelope.obterNivel() <= 0.0f) {
-    activar(nota, velocidade, ton, datosMostra, lonxitudeMostra, frecuenciaMostra, posicionInicial);
+    activar(nota, velocidade, ton, datosMostra, lonxitudeMostra, frecuenciaMostra, posicionInicial, conBucle);
     mNotaPendente = -1;
   } else {
     mEnvelope.roubar();
@@ -104,7 +111,6 @@ void VozSampler::definirPuntosBucle(size_t inicio, size_t fin) {
   mInicioBucle.store(inicio, std::memory_order_relaxed);
   mFinBucle.store(std::min(fin, mLonxitudeMostra > 0 ? mLonxitudeMostra - 1 : (size_t)0),
                   std::memory_order_relaxed);
-  mBucleActivo.store(inicio < mFinBucle.load(std::memory_order_relaxed), std::memory_order_relaxed);
 }
 
 void VozSampler::desactivarBucle() { mBucleActivo.store(false, std::memory_order_relaxed); }
@@ -142,22 +148,11 @@ float VozSampler::obterPosicionRelativa() const {
   bool stretchActivo = mTimeStretchActivo.load(std::memory_order_relaxed);
   
   if (stretchActivo && mTimeStretcher && mTimeStretcher->estaActivo()) {
-    // Compensar a latencia de RubberBand (a saída que escoitamos vai por detrás da entrada que lemos)
+    // Compensar a latencia de RubberBand (a saída vai por detrás da entrada)
     pos -= static_cast<double>(mLatenciaInicial);
     
-    // Se estamos en bucle, asegurar que a posición compensada tamén rode
-    if (mBucleActivo.load(std::memory_order_relaxed)) {
-      size_t ini = mInicioBucle.load(std::memory_order_relaxed);
-      size_t fin = mFinBucle.load(std::memory_order_relaxed);
-      if (fin > ini) {
-        double dIni = static_cast<double>(ini);
-        double dLon = static_cast<double>(fin - ini);
-        while (pos < dIni) pos += dLon;
-        while (pos >= static_cast<double>(fin)) pos -= dLon;
-      }
-    } else {
-      pos = std::clamp(pos, 0.0, static_cast<double>(mLonxitudeMostra));
-    }
+    // Clamp para evitar valores negativos ao inicio da mostra pola latencia
+    if (pos < 0.0) pos = 0.0;
   }
   
   return static_cast<float>(pos / static_cast<double>(mLonxitudeMostra));
@@ -238,7 +233,7 @@ void VozSampler::render(float *bufferSaida, int32_t numFotogramas) {
         if (mNotaPendente != -1) {
           activar(mNotaPendente, mVelocidadePendente, mTonPendente,
                   mDatosMostraPendente, mLonxitudeMostraPendente,
-                  mFrecuenciaMostraPendente, mPosicionPendente);
+                  mFrecuenciaMostraPendente, mPosicionPendente, mBuclePendente);
           mNotaPendente = -1;
           env = mEnvelope.obterNivel();
         } else break;
@@ -275,7 +270,7 @@ void VozSampler::render(float *bufferSaida, int32_t numFotogramas) {
         if (mNotaPendente != -1) {
           activar(mNotaPendente, mVelocidadePendente, mTonPendente,
                   mDatosMostraPendente, mLonxitudeMostraPendente,
-                  mFrecuenciaMostraPendente, mPosicionPendente);
+                  mFrecuenciaMostraPendente, mPosicionPendente, mBuclePendente);
           mNotaPendente = -1;
           env = mEnvelope.obterNivel();
         } else break;

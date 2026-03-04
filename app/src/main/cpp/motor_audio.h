@@ -17,6 +17,7 @@ enum class TipoEventoNota : uint8_t { ACTIVAR, DESACTIVAR };
 struct EventoNota {
   TipoEventoNota tipo;
   int nota{0};
+  bool conBucle{true};
 };
 
 /// Cola lock-free SPSC para pasar eventos de nota do fío JNI ao fío de audio.
@@ -68,7 +69,7 @@ public:
     return mHaiMostraPendente.load(std::memory_order_acquire);
   }
 
-  void notaActivada(int nota);
+  void notaActivada(int nota, bool conBucle = true);
   void notaDesactivada(int nota);
 
   void iniciarGravacion();

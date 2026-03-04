@@ -58,7 +58,8 @@ VozSampler *VoicePool::atoparVozParaRoubar() {
 
 void VoicePool::notaActivada(int nota, float intensidade, float ton,
                              const float *datosMostra, size_t lonxitudeMostra,
-                             int32_t frecuenciaMostra, double posicionInicial) {
+                             int32_t frecuenciaMostra, double posicionInicial,
+                             bool conBucle) {
 
   VozSampler *vozSeleccionada = atoparVozLibre();
   if (!vozSeleccionada) {
@@ -68,10 +69,10 @@ void VoicePool::notaActivada(int nota, float intensidade, float ton,
   if (!vozSeleccionada->estaActiva()) {
     vozSeleccionada->activar(nota, intensidade, ton, datosMostra,
                              lonxitudeMostra, frecuenciaMostra,
-                             posicionInicial);
+                             posicionInicial, conBucle);
   } else {
     vozSeleccionada->roubar(nota, intensidade, ton, datosMostra,
-                            lonxitudeMostra, frecuenciaMostra, posicionInicial);
+                            lonxitudeMostra, frecuenciaMostra, posicionInicial, conBucle);
   }
 }
 

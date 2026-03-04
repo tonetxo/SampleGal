@@ -70,6 +70,7 @@ fun PantallaSampler(
     var soLoop         by remember { mutableStateOf(com.samplegal.utils.PersistenciaEstado.recuperarModoBucle(contexto) == 1) }
     var timestretch    by remember { mutableStateOf(com.samplegal.utils.PersistenciaEstado.recuperarTimestretch(contexto)) }
     var estaGravandoSaida by remember { mutableStateOf(false) }
+    var estaReproducindo by remember { mutableStateOf(false) }
     var estaDecodificando by remember { mutableStateOf(false) }
     var adsrAtaque    by remember { mutableStateOf(com.samplegal.utils.PersistenciaEstado.recuperarAtaque(contexto)) }
     var adsrDecay     by remember { mutableStateOf(com.samplegal.utils.PersistenciaEstado.recuperarDecay(contexto)) }
@@ -139,13 +140,21 @@ fun PantallaSampler(
         }
         
         while (motorActivo) {
+            val pos = MotorAudioNativo.obterPosicionReproducion()
             nivelVU.floatValue        = MotorAudioNativo.nivelVU()
-            posicionActual.floatValue = MotorAudioNativo.obterPosicionReproducion()
+            posicionActual.floatValue = pos
             estaGravandoSaida         = MotorAudioNativo.estaGravandoSaida()
+            
+            // Se a posición é -1.0, non hai voces activas -> parar icono play
+            if (pos < 0f && estaReproducindo) {
+                estaReproducindo = false
+            }
+            
             delay(50L)
         }
         nivelVU.floatValue        = 0f
         posicionActual.floatValue = -1.0f
+        estaReproducindo = false
         estaGravandoSaida = false
     }
 
@@ -347,7 +356,13 @@ fun PantallaSampler(
                     estaGravandoSaida = false
                     val datos = MotorAudioNativo.obterDatosGravacionSaida()
                     if (datos != null) {
-                        com.samplegal.utils.GravadorWav.gardarWav(contexto, datos)
+                        // Gardar e compartir (Estéreo)
+                        val uri = com.samplegal.ficheiros.XestorFicheiros.gardarMostraWav(
+                            contexto, datos, canles = 2, nomeFicheiro = "SampleGal_Render"
+                        )
+                        if (uri != null) {
+                            com.samplegal.ficheiros.XestorFicheiros.compartirAudio(contexto, uri)
+                        }
                     }
                 } else {
                     if (!motorActivo) {
@@ -361,8 +376,18 @@ fun PantallaSampler(
             onAbrirFicheiro   = {
                 amosarPresetDialog = true
             },
+            estaReproducindo = estaReproducindo,
             onReproducir      = {
-                if (motorActivo) MotorAudioNativo.reproducirNota(60)
+                if (motorActivo) {
+                    if (estaReproducindo) {
+                        MotorAudioNativo.deterNota(60)
+                        estaReproducindo = false
+                    } else {
+                        // Play actuará como reprodutor: de principio a fin SEN bucle
+                        MotorAudioNativo.reproducirNota(60, conBucle = false)
+                        estaReproducindo = true
+                    }
+                }
             },
             estaDecodificando = estaDecodificando,
             hasFileLoaded     = hasFileLoaded

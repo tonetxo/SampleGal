@@ -52,9 +52,9 @@ Java_com_samplegal_MotorAudioNativo_estaMostraPendente(JNIEnv * /*env*/,
 // ───────────────────────────────────────────────────────────────
 
 JNIEXPORT void JNICALL Java_com_samplegal_MotorAudioNativo_reproducirNota(
-    JNIEnv * /*env*/, jobject /*obj*/, jint nota) {
+    JNIEnv * /*env*/, jobject /*obj*/, jint nota, jboolean conBucle) {
   if (gMotor)
-    gMotor->notaActivada(static_cast<int>(nota));
+    gMotor->notaActivada(static_cast<int>(nota), conBucle == JNI_TRUE);
 }
 
 JNIEXPORT void JNICALL Java_com_samplegal_MotorAudioNativo_deterNota(

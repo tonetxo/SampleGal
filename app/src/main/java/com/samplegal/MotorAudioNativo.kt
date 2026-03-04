@@ -26,8 +26,8 @@ object MotorAudioNativo {
 
     // ── Reprodución ───────────────────────────────────────────────────────────
 
-    /** Activa a nota MIDI indicada (0–127) */
-    external fun reproducirNota(nota: Int)
+    /** Activa a nota MIDI indicada (0–127). O parámetro conBucle indica se debe repetir. */
+    external fun reproducirNota(nota: Int, conBucle: Boolean = true)
 
     /** Desactiva a nota MIDI indicada */
     external fun deterNota(nota: Int)

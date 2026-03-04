@@ -22,11 +22,11 @@ public:
 
   void activar(int nota, float velocidade, float ton, const float *datosMostra,
                size_t lonxitudeMostra, int32_t frecuenciaMostra,
-               double posicionInicial);
+               double posicionInicial, bool conBucle = true);
 
   void roubar(int nota, float velocidade, float ton, const float *datosMostra,
               size_t lonxitudeMostra, int32_t frecuenciaMostra,
-              double posicionInicial);
+              double posicionInicial, bool conBucle = true);
 
   void liberarNota();
   void render(float *bufferSaida, int32_t numFotogramas);
@@ -111,6 +111,7 @@ private:
   size_t mLonxitudeMostraPendente{0};
   int32_t mFrecuenciaMostraPendente{48000};
   double mPosicionPendente{0.0};
+  bool mBuclePendente{false};
 };
 
 } // namespace samplegal

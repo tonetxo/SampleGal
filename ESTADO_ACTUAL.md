@@ -1,38 +1,40 @@
 # Estado Actual - SampleGal
-**Data: 1 de marzo de 2026**
+**Data: 4 de marzo de 2026**
 
 ## Resumo
-SampleGal é un sampler musical en desenvolvemento nativo para Android (Kotlin + C++). O seu obxectivo é ofrecer carga de mostras, control de envolventes (ADSR), bucles (loops) e modificación do ton (pitch-shifting) con preservación da duración da mostra.
+SampleGal evolucionou ata converterse nun sampler funcional e estable. Hoxe completouse a arquitectura de audio, o sistema de efectos, a xestión de presets e ferramentas de edición de audio (recorte).
 
 ## Logros e Características Implementadas
-1. **Motor de Audio Nativo (Oboe/C++)**: A aplicación usa a API de baixo nivel Oboe para renderizar audio estéreo en tempo real sen latencia.
-2. **Control MIDI (Polyphony)**: A clase `MotorAudio` xestiona de forma dinámica un pool de voces (`VozSampler`) para permitir tocar acordes con distintas velocidades.
-3. **Mestura e ADSR**: O son interpólase mentres se calcula cun envolvente ADSR suave que xestiona o ataque e decaída dos sons ao premer/soltar o teclado.
-4. **Looping e Crossfade Sen Clics**: O sistema permite definir puntos de bucle (Loop Start / Loop End). Ao chegar ao final do bucle, execútase
-    - Equal-Gain Crossfade (v2) para bucles sen clics.
-    - RubberBand R2 (Faster engine) para pitch shift sen cambio de tempo.
-    - Arquitectura **Ping-Pong** para TimeStretch (manexo de latencia e transicións suaves).
-    - **Seguridade en Tempo Real**: Eliminadas alocacións de memoria (malloc) no fío de audio mediante pre-alocación controlada.
-    - **Sincronización Robusta**: Implementada comunicación non bloqueante entre JNI e o fío de audio para carga de mostras.
-un *Equal-Gain Crossfade* lineal co audio previo ao punto de inicio, garantindo unha transición 100% continua sen clics nin Modulación de Amplitude.
-5. **Pitch-Shifting con preservación temporal (RubberBand)**: Integrado o estándar da industria **RubberBand**. Optimizado para Android móbil usando o motor R2 (Faster)
-    - Nomenclatura unificada en Galego (Gravación/Saída) en toda a capa nativa e UI.
-    - UI sincronizada co motor mediante banderas atómicas (eliminados `delay` harcodeados).
-e desactivando o suavizado, garantindo o cumprimento dos prazos reais de CPU sen under-runs.
-6. **Interface Gráfica (Jetpack Compose)**: Interface limpa con visor de forma de onda, controis superiores compactos e botóns de gravación estéreo de saída (REC OUT) para depuración.
+1. **Motor de Audio Nativo Robusto**: 
+    - Corrixida a reprodución en modo normal (resampling).
+    - Implementada polifonía real mediante suma de buffers (ata 8 voces simultáneas).
+    - Soporte completo para RubberBand R3 (Finer engine) con latencia compensada.
+    - Sincronización precisa do indicador de posición en todos os modos (ALL/LOOP).
+2. **Efectos en Tempo Real**:
+    - **Reverb**: Algoritmo de Schroeder (Comb + All-pass) integrado na saída mestra.
+    - **Delay**: Liña de retardo con feedback e suavizado de tempo.
+    - **Loop Sync**: Sincronización automática do tempo de delay coa lonxitude do bucle actual.
+3. **Ferramentas de Edición**:
+    - **Tixeiras (Trim)**: Capacidade de recortar a mostra permanentemente segundo os marcadores de bucle para eliminar silencios ou illar sons.
+4. **Xestor de Presets**:
+    - Sistema de gardado e carga de presets nomeados (Audio PCM + todos os parámetros ADSR/Loop/FX).
+    - Persistencia mediante JSON (GSON) e ficheiros PCM privados.
+    - Botón de importación directa de ficheiros externos (WAV/MP3/OGG).
+5. **Reprodución e Exportación**:
+    - **Botón Play (One-shot)**: Comportamento de reprodutor estándar (de principio a fin sen bucle).
+    - **Teclado (Gate)**: Comportamento de sampler (respecta bucles e ADSR).
+    - **Compartir**: Integración co menú de compartir de Android para enviar as gravacións de saída (WAV estéreo).
 
 ## Problemas Coñecidos (Bugs Activos)
-A arquitectura de audio estéreo principal estabilizouse e os artefactos foron eliminados en gran medida. Actualmente non hai fallos críticos de reprodución de audio identificados.
+- Actualmente non se detectaron fallos críticos. A estabilidade do fío de audio é alta incluso con efectos activos.
 
 ## Tarefas Pendentes (Próximos Pasos)
-1. **ADSR e Reverb**: Finalizar a implementación completa da envolvente ADSR e engadir un efecto de **Reverb** para darlle profundidade ao son.
-2. **Refinar a xestión de ADSR/Release** cando o stretch está activo para evitar posibles cortes abruptos en notas longas ao soltar a tecla.
-3. **Implementación de LFO/Moduladores** e a sección de filtros (VCF) planeados para o deseño de SampleGal.
-3. **Persistencia**: Gardar os proxectos (mostras, puntos de loop e parámetros ADSR) cargados localmente de forma permanente entre sesións.
-4. **Modo de reprodución de bucle avanzado**: Crear o conmutador de modo para decidir se tocar a mostra completa ata o bucle (ALL) ou tocar exclusivamente dentro dos puntos do bucle (LOOP).
+1. **Filtros (VCF)**: Engadir unha sección de filtrado (Low-pass/High-pass) con resonancia.
+2. **LFO / Modulación**: Implementar osciladores de baixa frecuencia para modular o pitch ou o filtro.
+3. **Mellora do Visor de Onda**: Engadir soporte para zoom máis fluido e visualización de picos pre-calculados para mostras moi longas.
 
-## Historial Recente
-- **Depuración e Seguridade en Tempo Real**: Elimináronse alocacións de memoria (mallocs/vector::resize) do fío principal de audio (callback), asegurando a prioridade do planificador C++ aliñando os buffers de Oboe ao *FramesPerBurst* recomendado polo hardware nativo do móbil.
-- **Correccións en Crossfade e Voice Stealing**: Cambiouse o crossfade a *Equal-Power* (cos/sin) para evitar a perda de enerxía e clics nos armónicos agudos. Implementouse un sistema de roubo suave de voces (*soft voice stealing*) con fade-out asíncrono e un ataque (attack) suavizado, garantindo a ausencia de clics ao tocar notas rápidas consecutivas. Elimináronse tamén as alocacións de memoria residuais do proceso RubberBand no fío de audio.
-- **RubberBand R2**: Revertiuse RubberBand ao motor *Faster* (con *SmoothingOff*) para evitar o estrangulamento de CPU que causaba XRuns durante a reprodución directa a pesar da integridade do son orixinal.
-- **Deseño Steampunk e VUMeter Analóxico**: Portouse o esquema de cores *Steampunk* da aplicación GalVoder, e substituíronse os botóns por compoñentes interactivos optimizados de Jetpack Compose con *Material Icons*. Ademais, integrouse a monitorización dinámica do nivel de entrada de micrófono no fluxo C++ (Oboe), mostrándoa xunto cunha escala pseudo-logarítmica na nova agulla analóxica da interface para mellorar a utilidade e resposta visual durante as gravacións.
+## Historial Recente (4 de marzo 2026)
+- **Corrección de Polifonía e Silencio**: Solucionouse o bug que minguaba o son ao tocar varias notas e o silencio en modo sen stretch.
+- **Implementación de FX**: Creouse `efectos.h` e integrouse na cadea de renderizado de `MotorAudio`.
+- **Trim e Presets**: Engadiuse a funcionalidade de recorte permanente e o diálogo de xestión de presets con interface retro.
+- **Android Sharing**: Migrouse o sistema de gardado de ficheiros para permitir compartir os Renders directamente dende a app.

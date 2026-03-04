@@ -3,6 +3,7 @@ package com.samplegal.ficheiros
 import android.content.ContentResolver
 import android.content.ContentValues
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import android.provider.MediaStore
 import android.webkit.MimeTypeMap
@@ -40,6 +41,7 @@ object XestorFicheiros {
         contexto:      Context,
         datos:         FloatArray,
         frecuencia:    Int    = 48000,
+        canles:        Int    = 1,
         nomeFicheiro:  String = "samplegal_mostra"
     ): Uri? {
         val resolver = contexto.contentResolver
@@ -57,7 +59,7 @@ object XestorFicheiros {
 
         try {
             resolver.openOutputStream(uri)?.use { fluxo ->
-                escribirCabeceirasWav(fluxo, datos.size, frecuencia)
+                escribirCabeceirasWav(fluxo, datos.size, frecuencia, canles)
                 val bufferBytes = ByteArray(datos.size * 2)
                 datos.forEachIndexed { i, mostra ->
                     val pcm = (mostra * 32767f).toInt().coerceIn(-32768, 32767).toShort()
@@ -80,15 +82,16 @@ object XestorFicheiros {
     }
 
     /**
-     * Escribe as cabeceiras dun ficheiro WAV PCM 16-bit mono.
+     * Escribe as cabeceiras dun ficheiro WAV PCM 16-bit.
      */
     private fun escribirCabeceirasWav(
         saida:        java.io.OutputStream,
         numMostras:   Int,
-        frecuencia:   Int
+        frecuencia:   Int,
+        canles:       Int
     ) {
         val numBytes    = numMostras * 2   // PCM 16-bit = 2 bytes por mostra
-        val bytesSegundo = frecuencia * 2  // 1 canal × 16 bits / 8
+        val bytesSegundo = frecuencia * canles * 2  // canles × frecuencia × 2 bytes
 
         fun int4(v: Int)   = byteArrayOf(
             (v and 0xFF).toByte(), ((v shr 8) and 0xFF).toByte(),
@@ -103,12 +106,24 @@ object XestorFicheiros {
         saida.write(ascii("fmt "))
         saida.write(int4(16))          // tamaño do chunk fmt
         saida.write(int2(1))           // PCM = 1
-        saida.write(int2(1))           // 1 canal (mono)
+        saida.write(int2(canles))
         saida.write(int4(frecuencia))
         saida.write(int4(bytesSegundo))
-        saida.write(int2(2))           // bloque aliñado (1 canal × 16 bit / 8)
+        saida.write(int2(canles * 2))  // bloque aliñado (canles × 16 bit / 8)
         saida.write(int2(16))          // bits por mostra
         saida.write(ascii("data"))
         saida.write(int4(numBytes))
+    }
+
+    /**
+     * Abre o menú de compartir de Android para un Uri dado.
+     */
+    fun compartirAudio(contexto: Context, uri: Uri, titulo: String = "Compartir audio") {
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "audio/wav"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        contexto.startActivity(Intent.createChooser(intent, titulo))
     }
 }

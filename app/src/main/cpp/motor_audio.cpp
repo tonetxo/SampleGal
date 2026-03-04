@@ -352,8 +352,7 @@ void MotorAudio::obterDatosMostra(const float **datos,
   }
 }
 
-float MotorAu
-dio::obterPosicionReproducion() const {
+float MotorAuodio::obterPosicionReproducion() const {
   return mVoicePool.obterPosicionRelativa();
 }
 

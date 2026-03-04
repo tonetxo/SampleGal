@@ -53,6 +53,7 @@ fun BarraSuperior(
     estaGravandoSaida: Boolean = false,
     onAbrirFicheiro:   () -> Unit,
     onReproducir:      () -> Unit,
+    estaReproducindo:  Boolean = false,
     estaDecodificando: Boolean = false,
     hasFileLoaded:     Boolean = false,
     modifier:          Modifier = Modifier
@@ -198,7 +199,7 @@ fun BarraSuperior(
                 }
             }
 
-            // PLAY
+            // PLAY/STOP
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
@@ -207,8 +208,8 @@ fun BarraSuperior(
                     .clickable(enabled = motorActivo, onClick = onReproducir)
             ) {
                 Icon(
-                    imageVector = Icons.Default.PlayArrow,
-                    contentDescription = "Reproducir",
+                    imageVector = if (estaReproducindo) Icons.Default.Stop else Icons.Default.PlayArrow,
+                    contentDescription = if (estaReproducindo) "Deter" else "Reproducir",
                     tint = if (motorActivo) AcentoPrimario else TextoDesactivado
                 )
             }

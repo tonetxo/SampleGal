@@ -76,6 +76,13 @@ fun PantallaSampler(
     var adsrSustain   by remember { mutableStateOf(com.samplegal.utils.PersistenciaEstado.recuperarSustain(contexto)) }
     var adsrRelease   by remember { mutableStateOf(com.samplegal.utils.PersistenciaEstado.recuperarRelease(contexto)) }
     var suavizadoPitch by remember { mutableStateOf(com.samplegal.utils.PersistenciaEstado.recuperarSuavizadoPitch(contexto)) }
+    
+    // ── Estado de Efectos ──
+    var efectosMezcla by remember { mutableFloatStateOf(0.2f) }
+    var reverbActiva by remember { mutableStateOf(false) }
+    var delayActivo by remember { mutableStateOf(false) }
+    var delayLoopSync by remember { mutableStateOf(true) }
+
     val hasFileLoaded = datosMostra != null
 
     // ── Recuperación de estado ao iniciar/volver (Fix desaparición onda) ──
@@ -125,6 +132,10 @@ fun PantallaSampler(
             MotorAudioNativo.activarTimeStretch(timestretch)
             MotorAudioNativo.definirADSR(adsrAtaque, adsrDecay, adsrSustain, adsrRelease)
             MotorAudioNativo.definirSuavizadoPitch(suavizadoPitch)
+            MotorAudioNativo.definirEfectosMezcla(efectosMezcla)
+            MotorAudioNativo.activarReverb(reverbActiva)
+            MotorAudioNativo.activarDelay(delayActivo)
+            MotorAudioNativo.activarDelayLoopSync(delayLoopSync)
         }
         
         while (motorActivo) {
@@ -161,6 +172,91 @@ fun PantallaSampler(
     }
 
     val scrollState = rememberScrollState()
+
+    // ── ESTADO PRESETS ──────────────────────────────────────────────────
+    var amosarPresetDialog by remember { mutableStateOf(false) }
+    var listaPresets by remember { mutableStateOf(emptyList<String>()) }
+    
+    // Cargar lista inicial de presets
+    LaunchedEffect(Unit) {
+        listaPresets = com.samplegal.ficheiros.XestorPresets.listarPresets(contexto)
+    }
+
+    if (amosarPresetDialog) {
+        PresetManagerDialog(
+            presets = listaPresets,
+            onDismiss = { amosarPresetDialog = false },
+            onSave = { nome ->
+                val pcm = datosMostra
+                if (pcm != null) {
+                    val preset = com.samplegal.ficheiros.PresetData(
+                        nome = nome,
+                        adsrAtaque = adsrAtaque,
+                        adsrDecay = adsrDecay,
+                        adsrSustain = adsrSustain,
+                        adsrRelease = adsrRelease,
+                        inicioBucle = inicioBucle,
+                        finBucle = finBucle,
+                        crossfade = crossfade,
+                        modoBucle = if (soLoop) 1 else 0,
+                        timestretch = timestretch,
+                        suavizadoPitch = suavizadoPitch,
+                        efectosMezcla = efectosMezcla,
+                        reverbActiva = reverbActiva,
+                        delayActivo = delayActivo,
+                        delayLoopSync = delayLoopSync,
+                        pcmFile = "$nome.pcm"
+                    )
+                    if (com.samplegal.ficheiros.XestorPresets.gardarPreset(contexto, preset, pcm)) {
+                        listaPresets = com.samplegal.ficheiros.XestorPresets.listarPresets(contexto)
+                    }
+                }
+            },
+            onLoad = { nome ->
+                val result = com.samplegal.ficheiros.XestorPresets.cargarPreset(contexto, nome)
+                if (result != null) {
+                    val (p, pcm) = result
+                    // Actualizar motor e UI
+                    adsrAtaque = p.adsrAtaque
+                    adsrDecay = p.adsrDecay
+                    adsrSustain = p.adsrSustain
+                    adsrRelease = p.adsrRelease
+                    inicioBucle = p.inicioBucle
+                    finBucle = p.finBucle
+                    crossfade = p.crossfade
+                    soLoop = p.modoBucle == 1
+                    timestretch = p.timestretch
+                    suavizadoPitch = p.suavizadoPitch
+                    efectosMezcla = p.efectosMezcla
+                    reverbActiva = p.reverbActiva
+                    delayActivo = p.delayActivo
+                    delayLoopSync = p.delayLoopSync
+                    datosMostra = pcm
+                    
+                    MotorAudioNativo.cargarMostraPCM(pcm)
+                    // Forzar actualización inmediata no motor
+                    MotorAudioNativo.definirADSR(p.adsrAtaque, p.adsrDecay, p.adsrSustain, p.adsrRelease)
+                    MotorAudioNativo.definirPuntosBucle(p.inicioBucle, p.finBucle)
+                    MotorAudioNativo.definirCrossfade(p.crossfade)
+                    MotorAudioNativo.activarTimeStretch(p.timestretch)
+                    MotorAudioNativo.activarReverb(p.reverbActiva)
+                    MotorAudioNativo.activarDelay(p.delayActivo)
+                    MotorAudioNativo.activarDelayLoopSync(p.delayLoopSync)
+                    MotorAudioNativo.definirEfectosMezcla(p.efectosMezcla)
+                    
+                    amosarPresetDialog = false
+                }
+            },
+            onDelete = { nome ->
+                if (com.samplegal.ficheiros.XestorPresets.eliminarPreset(contexto, nome)) {
+                    listaPresets = com.samplegal.ficheiros.XestorPresets.listarPresets(contexto)
+                }
+            },
+            onImportFile = {
+                abrirFicheiro.launch(arrayOf("audio/*"))
+            }
+        )
+    }
 
     Column(
         modifier = modifier
@@ -263,7 +359,7 @@ fun PantallaSampler(
                 }
             },
             onAbrirFicheiro   = {
-                abrirFicheiro.launch(arrayOf("audio/*"))
+                amosarPresetDialog = true
             },
             onReproducir      = {
                 if (motorActivo) MotorAudioNativo.reproducirNota(60)
@@ -309,12 +405,6 @@ fun PantallaSampler(
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp, vertical = 4.dp)
         )
-
-        // ── ESTADO EFECTOS ──────────────────────────────────────────────────
-        var efectosMezcla by remember { mutableFloatStateOf(0.2f) }
-        var reverbActiva by remember { mutableStateOf(false) }
-        var delayActivo by remember { mutableStateOf(false) }
-        var delayLoopSync by remember { mutableStateOf(true) }
 
         // ── 3c. Efectos (Reverb e Delay) ───────────────────────────────
         Row(

@@ -79,6 +79,7 @@ dependencies {
     implementation(libs.androidx.material3)
     implementation(libs.androidx.material.icons.extended)
     implementation(libs.material)
+    implementation("com.google.code.gson:gson:2.10.1")
 
     // Oboe: biblioteca de audio de alto rendemento de Google
     implementation(libs.oboe)

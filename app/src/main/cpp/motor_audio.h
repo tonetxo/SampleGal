@@ -137,12 +137,6 @@ private:
   std::atomic<int> mModoBucle{0};
   std::atomic<bool> mTimeStretchActivo{false};
 
-  // Detección de glissando rápido: se as notas cambian en <30ms,
-  // desactivamos stretch temporalmente para evitar clics
-  std::atomic<uint64_t> mUltimoFrameNota{0}; // contador de frames
-  std::atomic<bool> mEnGlissandoRapido{false};
-  std::atomic<uint64_t> mFotogramasMundo{0}; // conta global de frames
-
   ColaSPSC<128> mColaEventos;
   std::atomic<int32_t> mXRunCount{0};
   bool mInicializado{false};

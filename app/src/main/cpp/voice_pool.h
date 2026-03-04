@@ -10,8 +10,7 @@ public:
 
   void notaActivada(int nota, float intensidade, float ton,
                     const float *datosMostra, size_t lonxitudeMostra,
-                    int32_t frecuenciaMostra, double posicionInicial,
-                    bool timeStretchActivo);
+                    int32_t frecuenciaMostra, double posicionInicial);
 
   void notaDesactivada(int nota);
 

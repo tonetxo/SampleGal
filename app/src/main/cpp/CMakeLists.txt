@@ -24,9 +24,11 @@ file(GLOB KISSFFT_SRC
     "libs/kissfft/kiss_fftr.c"
 )
 
-# Fontes de RubberBand
+# Fontes de RubberBand Library (motores R2/Faster e R3/Finer)
 file(GLOB RUBBERBAND_SRC
-    "libs/rubberband/src/*.cpp"
+    "libs/rubberband/src/RubberBandStretcher.cpp"
+    "libs/rubberband/src/RubberBandLiveShifter.cpp"
+    "libs/rubberband/src/rubberband-c.cpp"
     "libs/rubberband/src/common/*.cpp"
     "libs/rubberband/src/faster/*.cpp"
     "libs/rubberband/src/finer/*.cpp"
@@ -46,21 +48,19 @@ add_library(
     envelope.cpp
     gravacion.h
     gravacion.cpp
-    timestretch.h
-    timestretch.cpp
+    time_stretcher.h
+    time_stretcher.cpp
     ponte_jni.cpp
     ${KISSFFT_SRC}
     ${RUBBERBAND_SRC}
 )
 
-# Definicións para compilar RubberBand lixeiro en NDK
 target_compile_definitions(samplegalaudio PRIVATE
     HAVE_KISSFFT
+    USE_PTHREADS
+    NO_EXCEPTIONS
+    NO_STD_MUTEX
     USE_BQRESAMPLER
-    NO_THREAD_CHECKS
-    NO_THREADING
-    NO_TIMING
-    HAVE_STD_SHARED_PTR
 )
 
 # Cabeceiras
@@ -86,18 +86,17 @@ add_executable(
     voz_sampler.cpp
     voice_pool.cpp
     envelope.cpp
-    timestretch.cpp
+    time_stretcher.cpp
     ${KISSFFT_SRC}
     ${RUBBERBAND_SRC}
 )
 
 target_compile_definitions(samplegal_test PRIVATE
     HAVE_KISSFFT
+    USE_PTHREADS
+    NO_EXCEPTIONS
+    NO_STD_MUTEX
     USE_BQRESAMPLER
-    NO_THREAD_CHECKS
-    NO_THREADING
-    NO_TIMING
-    HAVE_STD_SHARED_PTR
 )
 
 target_include_directories(samplegal_test PRIVATE

@@ -20,7 +20,8 @@ bool MotorAudio::inicializar() {
   if (mInicializado)
     return true;
 
-  // Limpar cola de eventos e voces antes de abrir o fluxo para evitar enganches previos
+  // Limpar cola de eventos e voces antes de abrir o fluxo para evitar enganches
+  // previos
   mColaEventos.baleirar();
   mVoicePool.forzarLibre();
 
@@ -79,31 +80,20 @@ void MotorAudio::procesarEventos() {
   EventoNota evento;
   while (mColaEventos.desencolar(evento)) {
     if (evento.tipo == TipoEventoNota::ACTIVAR) {
-      // CLAVE ANTI-CLIC: Detección de glissando rápido.
-      // Se as notas cambian en <50ms, desactivamos stretch para evitar clics.
-      uint64_t frameActual = mFotogramasMundo.load(std::memory_order_relaxed);
-      uint64_t delta =
-          frameActual - mUltimoFrameNota.load(std::memory_order_relaxed);
-      mUltimoFrameNota.store(frameActual, std::memory_order_relaxed);
-
-      // 50ms = 2400 fotogramas a 48000Hz. Se é máis rápido, estamos en
-      // glissando.
-      bool glissandoRapido = (delta < 2400);
-      mEnGlissandoRapido.store(glissandoRapido, std::memory_order_relaxed);
-
-      // Usar sempre o estado solicitado polo usuario para evitar saltos bruscos de motor
-      bool stretchActivo = mTimeStretchActivo.load();
 
       float bi = mInicioBucleNorm.load() * mDatosMostra.size();
       float bf = mFinBucleNorm.load() * mDatosMostra.size();
       double posIni = (mModoBucle.load() == 1) ? static_cast<double>(bi) : 0.0;
-      mVoicePool.notaActivada(
-          evento.nota, mIntensidade.load(), mTon.load(),
-          mDatosMostra.empty() ? nullptr : mDatosMostra.data(),
-          mDatosMostra.size(), kFrecuenciaMostra, posIni, stretchActivo);
+
+      // 1. Configurar bucle e crossfade primeiro
       mVoicePool.definirPuntosBucleAll(static_cast<size_t>(bi),
                                        static_cast<size_t>(bf));
       mVoicePool.definirCrossfadeAll(mCrossfadeNorm.load());
+
+      mVoicePool.notaActivada(evento.nota, mIntensidade.load(), mTon.load(),
+                              mDatosMostra.empty() ? nullptr
+                                                   : mDatosMostra.data(),
+                              mDatosMostra.size(), kFrecuenciaMostra, posIni);
     } else {
       mVoicePool.notaDesactivada(evento.nota);
     }
@@ -126,8 +116,6 @@ oboe::DataCallbackResult MotorAudio::onAudioReady(oboe::AudioStream *fluxo,
   if (xrunResult) {
     mXRunCount.store(xrunResult.value(), std::memory_order_relaxed);
   }
-
-  mFotogramasMundo.fetch_add(numFotogramas, std::memory_order_relaxed);
 
   procesarEventos();
   procesarSwapMostra();

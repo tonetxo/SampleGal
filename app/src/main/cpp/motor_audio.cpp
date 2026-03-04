@@ -83,7 +83,10 @@ void MotorAudio::procesarEventos() {
 
       float bi = mInicioBucleNorm.load() * mDatosMostra.size();
       float bf = mFinBucleNorm.load() * mDatosMostra.size();
-      double posIni = (mModoBucle.load() == 1) ? static_cast<double>(bi) : 0.0;
+      
+      // Se NON é bucle (botón Play), empezamos sempre dende o principio absoluto (0.0)
+      // Se É bucle (teclado), respectamos o modo (ALL=0.0 / LOOP=bi)
+      double posIni = (!evento.conBucle) ? 0.0 : ((mModoBucle.load() == 1) ? static_cast<double>(bi) : 0.0);
 
       // 1. Configurar bucle e crossfade primeiro
       mVoicePool.definirPuntosBucleAll(static_cast<size_t>(bi),
@@ -93,7 +96,8 @@ void MotorAudio::procesarEventos() {
       mVoicePool.notaActivada(evento.nota, mIntensidade.load(), mTon.load(),
                               mDatosMostra.empty() ? nullptr
                                                    : mDatosMostra.data(),
-                              mDatosMostra.size(), kFrecuenciaMostra, posIni);
+                              mDatosMostra.size(), kFrecuenciaMostra, posIni,
+                              evento.conBucle);
     } else {
       mVoicePool.notaDesactivada(evento.nota);
     }
@@ -183,8 +187,8 @@ oboe::DataCallbackResult MotorAudio::onAudioReady(oboe::AudioStream *fluxo,
   return oboe::DataCallbackResult::Continue;
 }
 
-void MotorAudio::notaActivada(int nota) {
-  mColaEventos.encolar({TipoEventoNota::ACTIVAR, nota});
+void MotorAudio::notaActivada(int nota, bool conBucle) {
+  mColaEventos.encolar({TipoEventoNota::ACTIVAR, nota, conBucle});
 }
 
 void MotorAudio::notaDesactivada(int nota) {
@@ -348,7 +352,8 @@ void MotorAudio::obterDatosMostra(const float **datos,
   }
 }
 
-float MotorAudio::obterPosicionReproducion() const {
+float MotorAu
+dio::obterPosicionReproducion() const {
   return mVoicePool.obterPosicionRelativa();
 }
 

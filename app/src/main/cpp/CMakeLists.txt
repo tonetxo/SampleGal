@@ -46,6 +46,7 @@ add_library(
     voice_pool.cpp
     envelope.h
     envelope.cpp
+    efectos.h
     gravacion.h
     gravacion.cpp
     time_stretcher.h

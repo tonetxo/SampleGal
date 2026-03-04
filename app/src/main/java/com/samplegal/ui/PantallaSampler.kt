@@ -11,6 +11,10 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Sync
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -292,7 +296,13 @@ fun PantallaSampler(
                 .padding(horizontal = 12.dp, vertical = 4.dp)
         )
 
-        // ── 3c. Suavizado de Pitch (Glissando) ───────────────────────────────
+        // ── ESTADO EFECTOS ──────────────────────────────────────────────────
+        var efectosMezcla by remember { mutableFloatStateOf(0.2f) }
+        var reverbActiva by remember { mutableStateOf(false) }
+        var delayActivo by remember { mutableStateOf(false) }
+        var delayLoopSync by remember { mutableStateOf(true) }
+
+        // ── 3c. Efectos (Reverb e Delay) ───────────────────────────────
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -302,23 +312,20 @@ fun PantallaSampler(
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // ── Pitch Glide slider ──
-            // NOTA: O slider vai de 0% (sen efecto, rate=0.5) a 100% (máximo suave, rate=0.01)
-            // Invertimos o valor para que teña sentido na UI
-            val glideValueDisplay = 1f - (suavizadoPitch - 0.01f) / 0.49f
+            // ── Efectos Mix slider ──
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text  = "PITCH GLIDE  ${(glideValueDisplay * 100).toInt()}%",
+                    text  = "MEZCLA EFECTOS  ${(efectosMezcla * 100).toInt()}%",
                     color = AcentoPrimario,
                     style = TipografiaApp.labelMedium
                 )
                 Slider(
-                    value         = suavizadoPitch,
+                    value         = efectosMezcla,
                     onValueChange = {
-                        suavizadoPitch = it
-                        MotorAudioNativo.definirSuavizadoPitch(it)
+                        efectosMezcla = it
+                        MotorAudioNativo.definirEfectosMezcla(it)
                     },
-                    valueRange = 0.01f..0.5f,
+                    valueRange = 0f..1f,
                     colors     = SliderDefaults.colors(
                         thumbColor            = AcentoPrimario,
                         activeTrackColor      = AcentoPrimario,
@@ -330,23 +337,21 @@ fun PantallaSampler(
 
             Spacer(modifier = Modifier.width(12.dp))
 
-            // ── Espazo para futuros switches (2 botóns) ──
-            Spacer(modifier = Modifier.width(12.dp))
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text  = "FX1",
-                    color = TextoSecundario,
+                    text  = "REVERB",
+                    color = if (reverbActiva) AcentoPrimario else TextoSecundario,
                     style = TipografiaApp.labelMedium
                 )
                 Switch(
-                    checked         = false,
-                    onCheckedChange = { },
-                    enabled         = false,
+                    checked         = reverbActiva,
+                    onCheckedChange = {
+                        reverbActiva = it
+                        MotorAudioNativo.activarReverb(it)
+                    },
                     colors = SwitchDefaults.colors(
-                        checkedThumbColor    = TextoSecundario,
-                        checkedTrackColor    = BordoSutil,
-                        uncheckedThumbColor  = TextoSecundario,
-                        uncheckedTrackColor  = BordoSutil
+                        checkedThumbColor    = AcentoPrimario,
+                        checkedTrackColor    = AcentoPrimario.copy(alpha = 0.5f)
                     )
                 )
             }
@@ -355,21 +360,35 @@ fun PantallaSampler(
 
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text  = "FX2",
-                    color = TextoSecundario,
+                    text  = if (delayLoopSync) "DELAY L" else "DELAY",
+                    color = if (delayActivo) AcentoPrimario else TextoSecundario,
                     style = TipografiaApp.labelMedium
                 )
                 Switch(
-                    checked         = false,
-                    onCheckedChange = { },
-                    enabled         = false,
+                    checked         = delayActivo,
+                    onCheckedChange = {
+                        delayActivo = it
+                        MotorAudioNativo.activarDelay(it)
+                    },
                     colors = SwitchDefaults.colors(
-                        checkedThumbColor    = TextoSecundario,
-                        checkedTrackColor    = BordoSutil,
-                        uncheckedThumbColor  = TextoSecundario,
-                        uncheckedTrackColor  = BordoSutil
+                        checkedThumbColor    = AcentoPrimario,
+                        checkedTrackColor    = AcentoPrimario.copy(alpha = 0.5f)
                     )
                 )
+            }
+            
+            if (delayActivo) {
+                Spacer(modifier = Modifier.width(8.dp))
+                IconButton(onClick = { 
+                    delayLoopSync = !delayLoopSync
+                    MotorAudioNativo.activarDelayLoopSync(delayLoopSync)
+                }) {
+                    Icon(
+                        imageVector = Icons.Default.Sync,
+                        contentDescription = "Loop Sync",
+                        tint = if (delayLoopSync) AcentoPrimario else TextoSecundario
+                    )
+                }
             }
         }
 

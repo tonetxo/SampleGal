@@ -92,6 +92,18 @@ object MotorAudioNativo {
      */
     external fun definirSuavizadoPitch(rate: Float)
 
+    /** Define o nivel de mestura dos efectos (0.0 - 1.0) */
+    external fun definirEfectosMezcla(valor: Float)
+
+    /** Activa/desactiva a Reverb */
+    external fun activarReverb(activo: Boolean)
+
+    /** Activa/desactiva o Delay */
+    external fun activarDelay(activo: Boolean)
+
+    /** Activa/desactiva a sincronización do delay co bucle */
+    external fun activarDelayLoopSync(activo: Boolean)
+
     // ── Ficheiros ─────────────────────────────────────────────────────────────
 
     /** Carga un ficheiro de audio (WAV/OGG) como mostra activa */

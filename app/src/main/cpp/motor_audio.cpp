@@ -124,6 +124,43 @@ oboe::DataCallbackResult MotorAudio::onAudioReady(oboe::AudioStream *fluxo,
   std::fill(saida, saida + numFotogramas * 2, 0.0f);
   mVoicePool.render(saida, numFotogramas);
 
+  // --- Procesamento de Efectos ---
+  const float mixFx = mEfectosMezcla.load(std::memory_order_relaxed);
+  const bool reverbOn = mReverbActiva.load(std::memory_order_relaxed);
+  const bool delayOn = mDelayActivo.load(std::memory_order_relaxed);
+  const bool syncOn = mDelayLoopSync.load(std::memory_order_relaxed);
+
+  if (reverbOn) {
+    mReverb.configurar(mixFx, 0.85f); // Room size fixo por agora
+  }
+  if (delayOn) {
+    int32_t tempoDelay = 12000; // 250ms por defecto (1/4 de segundo a 48k)
+    if (syncOn && !mDatosMostra.empty()) {
+        float bi = mInicioBucleNorm.load() * mDatosMostra.size();
+        float bf = mFinBucleNorm.load() * mDatosMostra.size();
+        if (bf > bi) tempoDelay = static_cast<int32_t>(bf - bi);
+    }
+    mDelay.configurar(tempoDelay, 0.4f, mixFx);
+  }
+
+  if (reverbOn || delayOn) {
+    for (int i = 0; i < numFotogramas; ++i) {
+        float mono = (saida[i * 2] + saida[i * 2 + 1]) * 0.5f;
+        float procesada = mono;
+        
+        if (delayOn) procesada = mDelay.procesar(procesada);
+        if (reverbOn) procesada = mReverb.procesar(procesada);
+        
+        // Sumar efecto (wet) ao sinal orixinal (dry)
+        // O sinal xa ven mezclado se o procesador interno o fai, 
+        // pero aquí podemos facer un bypass ou suma paralela.
+        // Como o procesar(mono) xa devolve dry/wet mix interno, 
+        // simplemente asignamos ou sumamos segundo desexemos.
+        saida[i * 2] = procesada;
+        saida[i * 2 + 1] = procesada;
+    }
+  }
+
   const float volume = mVolume.load(std::memory_order_relaxed);
   float nivelPico = 0.0f;
   for (int i = 0; i < numFotogramas * 2; ++i) {
@@ -228,6 +265,24 @@ void MotorAudio::definirADSR(float ataque, float decay, float sustain,
 
 void MotorAudio::definirSuavizadoPitch(float rate) {
   mVoicePool.definirSuavizadoPitchAll(rate);
+}
+
+void MotorAudio::definirEfectosMezcla(float valor) {
+  mEfectosMezcla.store(std::clamp(valor, 0.0f, 1.0f));
+}
+
+void MotorAudio::activarReverb(bool activo) {
+  mReverbActiva.store(activo);
+  if (!activo) mReverb.reiniciar();
+}
+
+void MotorAudio::activarDelay(bool activo) {
+  mDelayActivo.store(activo);
+  if (!activo) mDelay.reiniciar();
+}
+
+void MotorAudio::activarDelayLoopSync(bool activo) {
+  mDelayLoopSync.store(activo);
 }
 
 bool MotorAudio::cargarMostra(const char *ruta) { return true; }

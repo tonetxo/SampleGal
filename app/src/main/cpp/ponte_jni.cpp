@@ -177,8 +177,39 @@ Java_com_samplegal_MotorAudioNativo_definirSuavizadoPitch(JNIEnv * /*env*/,
     gMotor->definirSuavizadoPitch(rate);
 }
 
-// ── Ficheiros
-// ─────────────────────────────────────────────────────────────────
+JNIEXPORT void JNICALL
+Java_com_samplegal_MotorAudioNativo_definirEfectosMezcla(JNIEnv * /*env*/,
+                                                          jobject /*obj*/,
+                                                          jfloat valor) {
+  if (gMotor)
+    gMotor->definirEfectosMezcla(valor);
+}
+
+JNIEXPORT void JNICALL
+Java_com_samplegal_MotorAudioNativo_activarReverb(JNIEnv * /*env*/,
+                                                   jobject /*obj*/,
+                                                   jboolean activo) {
+  if (gMotor)
+    gMotor->activarReverb(activo == JNI_TRUE);
+}
+
+JNIEXPORT void JNICALL
+Java_com_samplegal_MotorAudioNativo_activarDelay(JNIEnv * /*env*/,
+                                                  jobject /*obj*/,
+                                                  jboolean activo) {
+  if (gMotor)
+    gMotor->activarDelay(activo == JNI_TRUE);
+}
+
+JNIEXPORT void JNICALL
+Java_com_samplegal_MotorAudioNativo_activarDelayLoopSync(JNIEnv * /*env*/,
+                                                          jobject /*obj*/,
+                                                          jboolean activo) {
+  if (gMotor)
+    gMotor->activarDelayLoopSync(activo == JNI_TRUE);
+}
+
+// ── Ficheiros ─────────────────────────────────────────────────────────────
 
 JNIEXPORT jboolean JNICALL Java_com_samplegal_MotorAudioNativo_cargarMostra(
     JNIEnv *env, jobject /*obj*/, jstring ruta) {

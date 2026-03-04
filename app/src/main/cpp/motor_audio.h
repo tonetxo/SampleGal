@@ -1,6 +1,7 @@
 #pragma once
 #include "gravacion.h"
 #include "voice_pool.h"
+#include "efectos.h"
 #include <array>
 #include <atomic>
 #include <memory>
@@ -88,6 +89,11 @@ public:
   void definirADSR(float ataque, float decay, float sustain, float release);
   void definirSuavizadoPitch(float rate);
 
+  void definirEfectosMezcla(float valor);
+  void activarReverb(bool activo);
+  void activarDelay(bool activo);
+  void activarDelayLoopSync(bool activo);
+
   bool cargarMostra(const char *ruta);
   bool cargarMostraPCM(const float *datos, size_t numMostras);
   void obterDatosMostra(const float **datos, size_t *lonxitude) const;
@@ -117,6 +123,8 @@ private:
   std::shared_ptr<oboe::AudioStream> mFluxoSaida;
   VoicePool mVoicePool{kNumVoces};
   Gravacion mGravacion;
+  Reverb mReverb;
+  Delay mDelay{kFrecuenciaMostra * 2}; // Máximo 2 segundos de delay
 
   std::vector<float> mDatosMostra;
   std::vector<float> mMostraPendente;
@@ -136,6 +144,11 @@ private:
   std::atomic<float> mCrossfadeNorm{0.0f};
   std::atomic<int> mModoBucle{0};
   std::atomic<bool> mTimeStretchActivo{false};
+
+  std::atomic<float> mEfectosMezcla{0.2f};
+  std::atomic<bool> mReverbActiva{false};
+  std::atomic<bool> mDelayActivo{false};
+  std::atomic<bool> mDelayLoopSync{true};
 
   ColaSPSC<128> mColaEventos;
   std::atomic<int32_t> mXRunCount{0};

@@ -217,32 +217,6 @@ fun BarraSuperior(
     }
 }
 
-// ── Botón power ───────────────────────────────────────────────────────────────
-
-@Composable
-private fun BotонPower(activo: Boolean, onClick: () -> Unit) {
-    val cor = if (activo) AcentoPrimario else TextoDesactivado
-
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .size(36.dp)
-            .background(FondoTarxeta, RoundedCornerShape(6.dp))
-            .border(1.5.dp, cor, RoundedCornerShape(6.dp))
-            .clickable(onClick = onClick)
-    ) {
-        Text(
-            text      = "⏻",
-            color     = cor,
-            style     = com.samplegal.ui.tema.TipografiaApp.headlineMedium.copy(
-                fontSize = androidx.compose.ui.unit.TextUnit(
-                    20f, androidx.compose.ui.unit.TextUnitType.Sp
-                )
-            ),
-            textAlign = TextAlign.Center
-        )
-    }
-}
 
 // ── VU meter analóxico ────────────────────────────────────────────────────────
 

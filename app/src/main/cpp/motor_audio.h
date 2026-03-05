@@ -75,10 +75,10 @@ public:
   void iniciarGravacion();
   void deterGravacion();
 
-  void iniciarGrabacionSalida();
-  void deterGrabacionSalida();
-  bool estaGrabandoSalida() const { return mGrabandoSalida.load(); }
-  void obterDatosGravacionSalida(const float **datos, size_t *lonxitude) const;
+  void iniciarGravacionSaida();
+  void deterGravacionSaida();
+  bool estaGravandoSaida() const { return mGrabandoSaida.load(); }
+  void obterDatosGravacionSaida(const float **datos, size_t *lonxitude) const;
 
   void definirVolume(float volume);
   void definirTon(float semitonos);
@@ -89,6 +89,7 @@ public:
   void activarTimeStretch(bool activo);
   void definirADSR(float ataque, float decay, float sustain, float release);
   void definirSuavizadoPitch(float rate);
+  void resetearMotor();
   void recortarMostra();
 
   void definirEfectosMezcla(float valor);
@@ -123,7 +124,6 @@ public:
 
 private:
   bool abrirFluxoSaida();
-  void reiniciarFluxo();
   void procesarEventos();
   void procesarSwapMostra();
 
@@ -137,9 +137,9 @@ private:
   std::vector<float> mMostraPendente;
   std::atomic<bool> mHaiMostraPendente{false};
 
-  std::vector<float> mBufferGrabacionSalida;
-  std::atomic<size_t> mIndiceGrabacionSalida{0};
-  std::atomic<bool> mGrabandoSalida{false};
+  std::vector<float> mBufferGravacionSaida;
+  std::atomic<size_t> mIndiceGravacionSaida{0};
+  std::atomic<bool> mGrabandoSaida{false};
 
   std::atomic<float> mVolume{0.8f};
   std::atomic<float> mTon{0.0f};

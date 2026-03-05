@@ -152,7 +152,14 @@ object DecodificadorAudio {
             }
 
             Log.i(LOG_TAG, "Decodificación completada: $mostrasEscritas mostras mono")
-            bufferSaida.copyOf(mostrasEscritas)
+            val pcmDecodificado = bufferSaida.copyOf(mostrasEscritas)
+
+            // ── 4. Resampling (se é necesario) ──────────────────────────────
+            return if (frecuenciaOri != frecuenciaDestino) {
+                resamplar(pcmDecodificado, frecuenciaOri, frecuenciaDestino)
+            } else {
+                pcmDecodificado
+            }
 
         } catch (e: Exception) {
             Log.e(LOG_TAG, "Erro durante a decodificación: ${e.message}")
@@ -191,5 +198,27 @@ object DecodificadorAudio {
             saida[idxActual++] = (suma / canais)
         }
         return idxActual
+    }
+
+    /**
+     * Resampling linear simple de mono FloatArray.
+     */
+    private fun resamplar(datos: FloatArray, freqOri: Int, freqDest: Int): FloatArray {
+        val ratio = freqOri.toDouble() / freqDest.toDouble()
+        val numMostrasDest = (datos.size / ratio).toInt()
+        val saida = FloatArray(numMostrasDest)
+
+        Log.i(LOG_TAG, "Resamplando: $freqOri -> $freqDest Hz ($numMostrasDest mostras)")
+
+        for (i in 0 until numMostrasDest) {
+            val posOri = i * ratio
+            val idx1 = posOri.toInt()
+            val idx2 = (idx1 + 1).coerceAtMost(datos.size - 1)
+            val frac = (posOri - idx1).toFloat()
+
+            // Interpolación linear
+            saida[i] = datos[idx1] * (1f - frac) + datos[idx2] * frac
+        }
+        return saida
     }
 }

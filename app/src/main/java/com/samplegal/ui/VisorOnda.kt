@@ -20,7 +20,9 @@ import androidx.compose.ui.input.pointer.*
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.samplegal.ui.tema.*
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.sin
 
 /**
  * VisorOnda – Visor de onda con marcadores de bucle arrastrables e indicador de tempo.
@@ -183,8 +185,8 @@ fun VisorOnda(
             } else {
                 val ruta = Path()
                 for (px in 0 until w.toInt()) {
-                    val t  = px / w * Math.PI * 4
-                    val py = cy + kotlin.math.sin(t).toFloat() * h * 0.2f
+                    val t  = px / w * PI * 4
+                    val py = cy + sin(t).toFloat() * h * 0.2f
                     if (px == 0) ruta.moveTo(px.toFloat(), py) else ruta.lineTo(px.toFloat(), py)
                 }
                 drawPath(ruta, AcentoPrimario.copy(alpha = 0.3f), style = Stroke(width = 1f))

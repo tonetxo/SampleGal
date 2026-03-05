@@ -7,7 +7,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.MediaStore
 import android.webkit.MimeTypeMap
-import androidx.activity.result.contract.ActivityResultContracts
+import com.samplegal.utils.AudioBufferUtils
 
 /**
  * XestorFicheiros: simplifica o acceso a ficheiros de audio mediante
@@ -59,14 +59,8 @@ object XestorFicheiros {
 
         try {
             resolver.openOutputStream(uri)?.use { fluxo ->
-                escribirCabeceirasWav(fluxo, datos.size, frecuencia, canles)
-                val bufferBytes = ByteArray(datos.size * 2)
-                datos.forEachIndexed { i, mostra ->
-                    val pcm = (mostra * 32767f).toInt().coerceIn(-32768, 32767).toShort()
-                    bufferBytes[i * 2]     = (pcm.toInt() and 0xFF).toByte()
-                    bufferBytes[i * 2 + 1] = ((pcm.toInt() shr 8) and 0xFF).toByte()
-                }
-                fluxo.write(bufferBytes)
+                escribirCabeceiraWav(fluxo, datos.size, frecuencia, canles)
+                fluxo.write(AudioBufferUtils.floatToPcm16Bytes(datos))
             }
 
             // Marcar como completado
@@ -82,9 +76,9 @@ object XestorFicheiros {
     }
 
     /**
-     * Escribe as cabeceiras dun ficheiro WAV PCM 16-bit.
+     * Escribe a cabeceira dun ficheiro WAV PCM 16-bit.
      */
-    private fun escribirCabeceirasWav(
+    private fun escribirCabeceiraWav(
         saida:        java.io.OutputStream,
         numMostras:   Int,
         frecuencia:   Int,

@@ -86,13 +86,13 @@ JNIEXPORT void JNICALL
 Java_com_samplegal_MotorAudioNativo_iniciarGravacionSaida(JNIEnv * /*env*/,
                                                           jobject /*obj*/) {
   if (gMotor)
-    gMotor->iniciarGrabacionSalida();
+    gMotor->iniciarGravacionSaida();
 }
 
 JNIEXPORT void JNICALL Java_com_samplegal_MotorAudioNativo_deterGravacionSaida(
     JNIEnv * /*env*/, jobject /*obj*/) {
   if (gMotor)
-    gMotor->deterGrabacionSalida();
+    gMotor->deterGravacionSaida();
 }
 
 JNIEXPORT jboolean JNICALL
@@ -100,7 +100,7 @@ Java_com_samplegal_MotorAudioNativo_estaGravandoSaida(JNIEnv * /*env*/,
                                                       jobject /*obj*/) {
   if (!gMotor)
     return JNI_FALSE;
-  return gMotor->estaGrabandoSalida() ? JNI_TRUE : JNI_FALSE;
+  return gMotor->estaGravandoSaida() ? JNI_TRUE : JNI_FALSE;
 }
 
 JNIEXPORT jfloatArray JNICALL
@@ -110,7 +110,7 @@ Java_com_samplegal_MotorAudioNativo_obterDatosGravacionSaida(JNIEnv *env,
     return nullptr;
   const float *datos = nullptr;
   size_t lonxitude = 0;
-  gMotor->obterDatosGravacionSalida(&datos, &lonxitude);
+  gMotor->obterDatosGravacionSaida(&datos, &lonxitude);
   if (!datos || lonxitude == 0)
     return nullptr;
   jfloatArray array = env->NewFloatArray(static_cast<jsize>(lonxitude));
@@ -176,6 +176,12 @@ Java_com_samplegal_MotorAudioNativo_definirSuavizadoPitch(JNIEnv * /*env*/,
                                                           jfloat rate) {
   if (gMotor)
     gMotor->definirSuavizadoPitch(rate);
+}
+
+JNIEXPORT void JNICALL Java_com_samplegal_MotorAudioNativo_resetearMotor(
+    JNIEnv * /*env*/, jobject /*obj*/) {
+  if (gMotor)
+    gMotor->resetearMotor();
 }
 
 JNIEXPORT void JNICALL Java_com_samplegal_MotorAudioNativo_recortarMostra(

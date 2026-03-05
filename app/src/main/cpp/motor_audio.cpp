@@ -185,15 +185,15 @@ oboe::DataCallbackResult MotorAudio::onAudioReady(oboe::AudioStream *fluxo,
   mNivelVU.store(mNivelVU.load() * 0.9f + nivelPico * 0.1f,
                  std::memory_order_relaxed);
 
-  if (mGrabandoSalida.load(std::memory_order_relaxed)) {
-    size_t idx = mIndiceGrabacionSalida.load(std::memory_order_relaxed);
-    if (idx + numFotogramas * 2 <= mBufferGrabacionSalida.size()) {
-      std::memcpy(mBufferGrabacionSalida.data() + idx, saida,
+  if (mGrabandoSaida.load(std::memory_order_relaxed)) {
+    size_t idx = mIndiceGravacionSaida.load(std::memory_order_relaxed);
+    if (idx + numFotogramas * 2 <= mBufferGravacionSaida.size()) {
+      std::memcpy(mBufferGravacionSaida.data() + idx, saida,
                   numFotogramas * 2 * sizeof(float));
-      mIndiceGrabacionSalida.store(idx + numFotogramas * 2,
-                                   std::memory_order_relaxed);
+      mIndiceGravacionSaida.store(idx + numFotogramas * 2,
+                                  std::memory_order_relaxed);
     } else
-      mGrabandoSalida.store(false);
+      mGrabandoSaida.store(false);
   }
   return oboe::DataCallbackResult::Continue;
 }
@@ -225,21 +225,21 @@ void MotorAudio::deterGravacion() {
   }
 }
 
-void MotorAudio::iniciarGrabacionSalida() {
-  mBufferGrabacionSalida.assign(30 * 48000 * 2, 0.0f);
-  mIndiceGrabacionSalida.store(0);
-  mGrabandoSalida.store(true);
+void MotorAudio::iniciarGravacionSaida() {
+  mBufferGravacionSaida.assign(30 * 48000 * 2, 0.0f);
+  mIndiceGravacionSaida.store(0);
+  mGrabandoSaida.store(true);
 }
 
-void MotorAudio::deterGrabacionSalida() {
-  mGrabandoSalida.store(false);
-  mBufferGrabacionSalida.resize(mIndiceGrabacionSalida.load());
+void MotorAudio::deterGravacionSaida() {
+  mGrabandoSaida.store(false);
+  mBufferGravacionSaida.resize(mIndiceGravacionSaida.load());
 }
 
-void MotorAudio::obterDatosGravacionSalida(const float **datos,
-                                           size_t *lonxitude) const {
-  *datos = mBufferGrabacionSalida.data();
-  *lonxitude = mBufferGrabacionSalida.size();
+void MotorAudio::obterDatosGravacionSaida(const float **datos,
+                                          size_t *lonxitude) const {
+  *datos = mBufferGravacionSaida.data();
+  *lonxitude = mBufferGravacionSaida.size();
 }
 
 void MotorAudio::definirVolume(float volume) {
@@ -280,6 +280,11 @@ void MotorAudio::definirADSR(float ataque, float decay, float sustain,
 
 void MotorAudio::definirSuavizadoPitch(float rate) {
   mVoicePool.definirSuavizadoPitchAll(rate);
+}
+
+void MotorAudio::resetearMotor() {
+  mColaEventos.baleirar();
+  mVoicePool.forzarLibre();
 }
 
 void MotorAudio::recortarMostra() {

@@ -123,6 +123,7 @@ public:
     oPos = mDbgPos.load(std::memory_order_relaxed);
   }
 
+private:
   // Contador para latencia inicial
   int32_t mMostrasProcesadas{0};
   int32_t mLatenciaInicial{0};

@@ -106,7 +106,7 @@ fun PresetManagerDialog(
                     }
                 }
 
-                Divider(color = BordoSutil, thickness = 1.dp, modifier = Modifier.padding(bottom = 16.dp))
+                HorizontalDivider(color = BordoSutil, thickness = 1.dp, modifier = Modifier.padding(bottom = 16.dp))
 
                 // Lista de presets existentes
                 Text(

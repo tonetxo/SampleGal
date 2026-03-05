@@ -2,11 +2,10 @@ package com.samplegal.ficheiros
 
 import android.content.Context
 import com.google.gson.Gson
+import com.samplegal.utils.AudioBufferUtils
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
 
 /**
  * Estrutura de datos dun Preset.
@@ -56,12 +55,9 @@ object XestorPresets {
 
             // 2. Gardar audio PCM
             val pcmFile = File(presetDir, preset.pcmFile)
-            val out = FileOutputStream(pcmFile)
-            val byteBuffer = ByteBuffer.allocate(pcm.size * 4)
-            byteBuffer.order(ByteOrder.LITTLE_ENDIAN)
-            byteBuffer.asFloatBuffer().put(pcm)
-            out.write(byteBuffer.array())
-            out.close()
+            FileOutputStream(pcmFile).use { out ->
+                out.write(AudioBufferUtils.floatArrayToByteArray(pcm))
+            }
 
             true
         } catch (e: Exception) {
@@ -89,16 +85,11 @@ object XestorPresets {
 
             // 2. Cargar audio
             val pcmFile = File(presetDir, preset.pcmFile)
-            val input = FileInputStream(pcmFile)
-            val bytes = input.readBytes()
-            input.close()
+            val bytes = FileInputStream(pcmFile).use { input ->
+                input.readBytes()
+            }
             
-            val byteBuffer = ByteBuffer.wrap(bytes)
-            byteBuffer.order(ByteOrder.LITTLE_ENDIAN)
-            val floatBuffer = byteBuffer.asFloatBuffer()
-            val pcm = FloatArray(floatBuffer.remaining())
-            floatBuffer.get(pcm)
-
+            val pcm = AudioBufferUtils.byteArrayToFloatArray(bytes)
             Pair(preset, pcm)
         } catch (e: Exception) {
             e.printStackTrace()

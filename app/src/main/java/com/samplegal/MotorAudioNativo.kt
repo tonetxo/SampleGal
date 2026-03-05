@@ -92,6 +92,9 @@ object MotorAudioNativo {
     /** Recorta a mostra actual usando os marcadores de bucle como límites. */
     external fun recortarMostra()
 
+    // ── Utilidades / Efectos ──────────────────────────────────────────────────
+    external fun resetearMotor()
+
     /** Define o nivel de mestura dos efectos (0.0 - 1.0) */
     external fun definirEfectosMezcla(valor: Float)
 
@@ -103,6 +106,9 @@ object MotorAudioNativo {
 
     /** Activa/desactiva a sincronización do delay co bucle */
     external fun activarDelayLoopSync(activo: Boolean)
+
+    // ── Diagnóstico ──────────────────────────────────────────────────────────
+    external fun obterDiagnosticoVoz(): FloatArray?
 
     // ── Ficheiros ─────────────────────────────────────────────────────────────
 

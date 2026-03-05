@@ -111,7 +111,17 @@ private:
   // Buffers pre-alocados para o fío RT (evitan malloc)
   std::vector<float> mBufferEntradaRT;
   std::vector<float> mBufferSaidaRT;
-  static constexpr int32_t kBufferRTSize = 1024;
+  static constexpr int32_t kBufferRTSize = 16384;
+
+  // Diagnóstico RT-Safe
+  std::atomic<int> mDbgAvail{0};
+  std::atomic<float> mDbgPos{0.0f};
+
+public:
+  void obterDiagnostico(int &oAvail, float &oPos) const {
+    oAvail = mDbgAvail.load(std::memory_order_relaxed);
+    oPos = mDbgPos.load(std::memory_order_relaxed);
+  }
 
   // Contador para latencia inicial
   int32_t mMostrasProcesadas{0};

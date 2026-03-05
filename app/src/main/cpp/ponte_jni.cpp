@@ -267,4 +267,25 @@ Java_com_samplegal_MotorAudioNativo_obterPosicionReproducion(JNIEnv * /*env*/,
   return gMotor->obterPosicionReproducion();
 }
 
+JNIEXPORT jfloatArray JNICALL
+Java_com_samplegal_MotorAudioNativo_obterDiagnosticoVoz(JNIEnv *env, jobject) {
+  if (!gMotor)
+    return nullptr;
+
+  int avail = 0;
+  float pos = 0.0f;
+  gMotor->obterDiagnostico(avail, pos);
+
+  jfloatArray array = env->NewFloatArray(2);
+  if (!array)
+    return nullptr;
+
+  jfloat out[2];
+  out[0] = static_cast<jfloat>(avail);
+  out[1] = pos;
+
+  env->SetFloatArrayRegion(array, 0, 2, out);
+  return array;
+}
+
 } // extern "C"

@@ -293,28 +293,33 @@ void VozSampler::renderStretch(float *bufferSaida, int32_t numFotogramas,
   size_t lonB = (finB > iniB) ? (finB - iniB) : 0;
   size_t cfLen = calcularLonxitudeCrossfade(lonB, cfPercent, bucle);
 
-  int chunkSize = 256;
-  if (static_cast<size_t>(chunkSize) > mBufferEntradaRT.size()) {
-    mBufferEntradaRT.resize(chunkSize);
-  }
+  // Paradigma Demand-Driven con límite de iteracións para previr bucles
+  // infinitos
+  int maxIteracionsDD = 64;
+  while (estaActiva() && mTimeStretcher->dispoñibles() < numFotogramas &&
+         maxIteracionsDD-- > 0) {
+    int req = mTimeStretcher->mostrasRequiridas();
+    if (req <= 0)
+      req = 128; // Fallback se RubberBand non sabe cantas quere
 
-  // Paradigma Demand-Driven: Enviar datos ata ter suficientes para renderizar a
-  // saída. Evita a inxección de clics por falta de datos e problemas de fase en
-  // bloques FFT.
-  while (estaActiva() && mTimeStretcher->dispoñibles() < numFotogramas) {
-    for (int i = 0; i < chunkSize; ++i) {
-      // Ler con interpolación linear (mitiga ruído cuantización)
+    // Evitar realocacións de memoria polo fío de audio limitando o buffer
+    req = std::min(req, static_cast<int>(mBufferEntradaRT.size()));
+
+    for (int i = 0; i < req; ++i) {
       float mostra = lerMostraBuffer();
-      // O crossfade aplícase no loop SE é necesario sen romper avances
       mostra = aplicarCrossfadeBucle(mostra, iniB, finB, cfLen);
       mBufferEntradaRT[i] = mostra;
 
       avanzarPosicion(1.0, bucle, iniB, finB, lonB);
     }
-    mTimeStretcher->procesarEntrada(mBufferEntradaRT.data(), chunkSize);
+    mTimeStretcher->procesarEntrada(mBufferEntradaRT.data(), req);
   }
 
-  // Recupera o procesado de RubberBand
+  // Debug RT
+  mDbgAvail.store(mTimeStretcher->dispoñibles(), std::memory_order_relaxed);
+  mDbgPos.store(static_cast<float>(mPosicion), std::memory_order_relaxed);
+
+  // Recupera o sinal procesado por RubberBand
   bool haiDatos =
       mTimeStretcher->recuperarSaida(mBufferSaidaRT.data(), numFotogramas);
   mMostrasProcesadas += numFotogramas;

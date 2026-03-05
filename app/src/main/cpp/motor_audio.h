@@ -114,6 +114,11 @@ public:
   }
 
   float obterPosicionReproducion() const;
+
+  // Diagnóstico
+  void obterDiagnostico(int &oAvail, float &oPos) {
+    mVoicePool.obterDiagnostico(oAvail, oPos);
+  }
   int32_t obterXRunCount() const { return mXRunCount.load(); }
 
 private:

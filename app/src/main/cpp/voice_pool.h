@@ -25,6 +25,17 @@ public:
 
   float obterPosicionRelativa() const;
 
+  void obterDiagnostico(int &oAvail, float &oPos) const {
+    for (const auto &voz : mVoces) {
+      if (voz.estaActiva()) {
+        voz.obterDiagnostico(oAvail, oPos);
+        return;
+      }
+    }
+    oAvail = 0;
+    oPos = 0.0f;
+  }
+
   void forzarLibre() {
     for (auto &voz : mVoces)
       voz.forzarLibre();

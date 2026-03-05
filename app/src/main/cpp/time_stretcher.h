@@ -28,6 +28,7 @@ public:
    */
   int obterLatenciaInicial() const;
   int dispoñibles() const;
+  int mostrasRequiridas() const;
   void procesarEntrada(const float *bufferEntrada, int32_t numFotogramas);
   bool recuperarSaida(float *bufferSaida, int32_t numFotogramas);
 

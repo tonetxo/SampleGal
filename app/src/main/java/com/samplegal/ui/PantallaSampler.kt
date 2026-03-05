@@ -84,6 +84,10 @@ fun PantallaSampler(
     var delayActivo by remember { mutableStateOf(false) }
     var delayLoopSync by remember { mutableStateOf(true) }
 
+    // ── Diagnóstico RT ──
+    var dbgAvail by remember { mutableIntStateOf(0) }
+    var dbgPos by remember { mutableFloatStateOf(0f) }
+
     val hasFileLoaded = datosMostra != null
 
     // ── Recuperación de estado ao iniciar/volver (Fix desaparición onda) ──
@@ -150,10 +154,20 @@ fun PantallaSampler(
                 estaReproducindo = false
             }
             
+            if (timestretch) {
+                val dbg = MotorAudioNativo.obterDiagnosticoVoz()
+                if (dbg != null && dbg.size == 2) {
+                    dbgAvail = dbg[0].toInt()
+                    dbgPos = dbg[1]
+                }
+            }
+            
             delay(50L)
         }
         nivelVU.floatValue        = 0f
         posicionActual.floatValue = -1.0f
+        dbgAvail = 0
+        dbgPos = 0f
         estaReproducindo = false
         estaGravandoSaida = false
     }

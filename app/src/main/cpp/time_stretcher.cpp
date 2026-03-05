@@ -10,13 +10,11 @@ TimeStretcher::TimeStretcher(int32_t frecuenciaMostra, size_t canles)
       frecuenciaMostra, canles,
       RubberBand::RubberBandStretcher::OptionProcessRealTime |
           RubberBand::RubberBandStretcher::OptionEngineFaster |
-          RubberBand::RubberBandStretcher::OptionTransientsCrisp |
-          RubberBand::RubberBandStretcher::OptionDetectorCompound |
-          RubberBand::RubberBandStretcher::OptionPhaseLaminar |
-          RubberBand::RubberBandStretcher::OptionPitchHighQuality,
+          RubberBand::RubberBandStretcher::OptionWindowShort |
+          RubberBand::RubberBandStretcher::OptionTransientsCrisp,
       1.0, 1.0);
 
-  mBufferTemp.resize(1024 * canles);
+  mBufferTemp.resize(16384 * canles);
 }
 
 TimeStretcher::~TimeStretcher() = default;
@@ -64,6 +62,14 @@ int TimeStretcher::dispoñibles() const {
   return static_cast<int>(mStretcher->available());
 }
 
+int TimeStretcher::mostrasRequiridas() const {
+  if (!mActivo.load(std::memory_order_relaxed) || !mStretcher ||
+      !mEstáListo.load(std::memory_order_relaxed)) {
+    return 0;
+  }
+  return static_cast<int>(mStretcher->getSamplesRequired());
+}
+
 void TimeStretcher::procesarEntrada(const float *bufferEntrada,
                                     int32_t numFotogramas) {
   if (!mActivo.load(std::memory_order_relaxed) || !mStretcher ||
@@ -71,9 +77,7 @@ void TimeStretcher::procesarEntrada(const float *bufferEntrada,
     return;
   }
 
-  if (static_cast<size_t>(numFotogramas * mCanles) > mBufferTemp.size()) {
-    mBufferTemp.resize(numFotogramas * mCanles);
-  }
+  // O buffer xa está pre-asignado con 16384 elementos; non realocamos aquí
   std::memcpy(mBufferTemp.data(), bufferEntrada,
               numFotogramas * mCanles * sizeof(float));
   float *entradaPtr = mBufferTemp.data();
@@ -88,16 +92,23 @@ bool TimeStretcher::recuperarSaida(float *bufferSaida, int32_t numFotogramas) {
     return false;
   }
 
-  size_t dispoñible = mStretcher->available();
-  if (dispoñible >= static_cast<size_t>(numFotogramas)) {
-    float *saidaPtr = bufferSaida;
-    mStretcher->retrieve(&saidaPtr, numFotogramas);
-    return true;
-  } else {
-    // Devolvemos silencios se piden máis do que hai
+  int dispoñible = static_cast<int>(mStretcher->available());
+  if (dispoñible <= 0) {
     std::fill(bufferSaida, bufferSaida + numFotogramas * mCanles, 0.0f);
     return false;
   }
+
+  // Recuperamos o que haxa, ata numFotogramas
+  int aRecuperar = std::min(dispoñible, static_cast<int>(numFotogramas));
+  float *saidaPtr = bufferSaida;
+  mStretcher->retrieve(&saidaPtr, aRecuperar);
+
+  // Encher o resto con ceros se non abonda
+  if (aRecuperar < numFotogramas) {
+    std::fill(bufferSaida + aRecuperar * mCanles,
+              bufferSaida + numFotogramas * mCanles, 0.0f);
+  }
+  return true;
 }
 
 } // namespace samplegal

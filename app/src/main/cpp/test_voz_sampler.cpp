@@ -63,3 +63,44 @@ TEST(VozSamplerTest, SuavizadoPosicionInicialSegura) {
 
   EXPECT_GE(sampler.obterPosicionRelativa(), 0.0f);
 }
+
+TEST(VozSamplerTest, CrossfadeContinuidade) {
+  // Xera un sinal sinusoidal longo para probar loops con crossfade.
+  // Se o crossfade é correcto, non debería haber saltos grandes
+  // entre mostras consecutivas ao cruzar o punto de loop.
+  constexpr size_t lonSinal = 20000;
+  constexpr float kPi = 3.14159265358979323846f;
+  std::vector<float> sinal(lonSinal);
+  for (size_t i = 0; i < lonSinal; ++i) {
+    // Sinusoide de ~440Hz a 48kHz → período ~109 mostras
+    sinal[i] = std::sin(2.0f * kPi * 440.0f * i / 48000.0f);
+  }
+
+  VozSampler sampler;
+  sampler.definirADSR(0.001f, 0.0f, 1.0f, 0.001f);
+  sampler.definirPuntosBucle(1000, 10000);
+  sampler.definirCrossfade(0.5f); // 50% de crossfade
+
+  sampler.activar(60, 1.0f, 0.0f, sinal.data(), lonSinal, 48000, 1000.0, true);
+
+  // Renderizar suficientes fotogramas para cruzar o punto de loop varias veces
+  // Loop = 9000 mostras, renderizamos 30000 → ~3.3 iteracións
+  constexpr int32_t fotogramas = 30000;
+  std::vector<float> saida(fotogramas * 2, 0.0f);
+  sampler.render(saida.data(), fotogramas);
+
+  // Comprobar continuidade: a diferenza entre mostras consecutivas
+  // non debería superar un umbral razoable. Para un sinal sinusoidal de
+  // 440Hz a 48kHz, a diferenza máxima natural é ~0.058 (derivada do seno).
+  // Un salto > 0.3 indica descontinuidade no crossfade.
+  float maxSalto = 0.0f;
+  for (int32_t i = 1; i < fotogramas; ++i) {
+    float diff = std::fabs(saida[i * 2] - saida[(i - 1) * 2]);
+    if (diff > maxSalto)
+      maxSalto = diff;
+  }
+
+  // Se hai unha descontinuidade, o salto será > 0.3
+  EXPECT_LT(maxSalto, 0.3f)
+      << "Detectouse descontinuidade no crossfade: salto máximo = " << maxSalto;
+}

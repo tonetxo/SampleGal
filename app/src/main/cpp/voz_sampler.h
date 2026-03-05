@@ -15,8 +15,10 @@ using EstadoVoz = EstadoEnvelope;
  * VozSampler: reproduce un buffer PCM con pitch shifting.
  *
  * Usa unha instancia de TimeStretcher (RubberBand) por voz para evitar
- * discontinuidades de fase. O crossfade faise na ENTRADA (pre-stretch)
- * en modo Stretch e na saída en modo Normal.
+ * discontinuidades de fase. O crossfade aplícase nunha zona única
+ * [finBucle - cfLen, finBucle) con equal-power (S-Curve), mesclando
+ * o sinal do final co do inicio do bucle. Cando se fai o wrap, o sinal
+ * xa é 100% o do inicio → continuidade perfecta sen saltos de alpha.
  */
 class VozSampler {
 public:
@@ -73,7 +75,7 @@ private:
 
   /** Avanza posición e xestiona o wrapping do bucle */
   void avanzarPosicion(double incremento, bool bucle, size_t iniB, size_t finB,
-                       size_t lonB);
+                       size_t lonB, size_t cfLen);
 
   // --- Camiños de render separados ---
   void renderStretch(float *bufferSaida, int32_t numFotogramas, size_t iniB,

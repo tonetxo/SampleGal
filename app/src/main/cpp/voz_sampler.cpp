@@ -7,7 +7,7 @@
 namespace samplegal {
 
 static constexpr float kPi = 3.14159265358979323846f;
-static constexpr int32_t kCrossfadeMinimo = 512;
+static constexpr int32_t kCrossfadeMinimo = 2048;
 static constexpr int32_t kLutSize = 1024;
 
 // LUT de equal-power crossfade (thread-safe via std::once_flag)
@@ -210,54 +210,39 @@ float VozSampler::aplicarCrossfadeBucle(float mostra, size_t iniB, size_t finB,
 
   double dIni = static_cast<double>(iniB);
   double dFin = static_cast<double>(finB);
-  double dLon = dFin - dIni;
-  double halfCf = static_cast<double>(cfLen) * 0.5;
+  double dCfLen = static_cast<double>(cfLen);
+  double zonaInicio = dFin - dCfLen;
 
-  double alpha = -1.0;
-  double posOther = 0.0;
+  // Zona única: [finB - cfLen, finB)
+  // alpha vai de 0 (aínda todo sinal actual) a 1 (todo sinal do inicio do
+  // bucle) Cando avanzarPosicion fai o wrap a iniB, xa estamos fóra desta zona
+  // e o sinal é puramente o do inicio → continuidade perfecta.
+  if (mPosicion < zonaInicio || mPosicion >= dFin)
+    return mostra;
 
-  // Rexión centrada no salto de posicion: [finB - halfCf, finB] e [iniB,
-  // iniB + halfCf]
-  if (mPosicion >= dFin - halfCf && mPosicion < dFin) {
-    // Fase 1: Final do bucle mixando cara ao inicio
-    alpha = (mPosicion - (dFin - halfCf)) / static_cast<double>(cfLen);
-    posOther = mPosicion - dLon;
-  } else if (mPosicion >= dIni && mPosicion < dIni + halfCf) {
-    // Fase 2: Inicio do bucle mixando dende o final
-    alpha = (mPosicion - dIni + halfCf) / static_cast<double>(cfLen);
-    posOther = mPosicion + dLon;
-  }
+  double alpha = (mPosicion - zonaInicio) / dCfLen;
+  alpha = std::clamp(alpha, 0.0, 1.0);
 
-  if (alpha >= 0.0) {
-    // Seguridade: asegurar que posOther está dentro de límites antes de cast
-    if (posOther < 0.0)
-      posOther = 0.0;
-    if (posOther >= static_cast<double>(mLonxitudeMostra))
-      posOther = static_cast<double>(mLonxitudeMostra - 1);
+  // Posición espello no inicio do bucle
+  double posOther = dIni + (mPosicion - zonaInicio);
 
-    size_t i0 = static_cast<size_t>(posOther);
-    size_t i1 = std::min(i0 + 1, mLonxitudeMostra - 1);
-    float frac = static_cast<float>(posOther - static_cast<double>(i0));
-    float mostraOther =
-        mDatosMostra[i0] + frac * (mDatosMostra[i1] - mDatosMostra[i0]);
+  // Seguridade: asegurar límites
+  if (posOther >= static_cast<double>(mLonxitudeMostra))
+    posOther = static_cast<double>(mLonxitudeMostra - 1);
 
-    float fAlpha = static_cast<float>(alpha);
-    int lutIdx =
-        std::clamp(static_cast<int>(fAlpha * (kLutSize - 1)), 0, kLutSize - 1);
+  // Interpolación linear da mostra espello
+  size_t i0 = static_cast<size_t>(posOther);
+  size_t i1 = std::min(i0 + 1, mLonxitudeMostra - 1);
+  float frac = static_cast<float>(posOther - static_cast<double>(i0));
+  float mostraOther =
+      mDatosMostra[i0] + frac * (mDatosMostra[i1] - mDatosMostra[i0]);
 
-    if (mPosicion < dFin && mPosicion >= dFin - halfCf) {
-      // Fase 1: fading out 'mostra' (End), fading in 'mostraOther' (Start)
-      // Usamos a LUT que xa ten o suavizado sinusoidal (S-Curve)
-      return mostra * sEqPowerLutOut[lutIdx] +
-             mostraOther * sEqPowerLutIn[lutIdx];
-    } else {
-      // Fase 2: fading in 'mostra' (Start), fading out 'mostraOther' (End)
-      return mostra * sEqPowerLutIn[lutIdx] +
-             mostraOther * sEqPowerLutOut[lutIdx];
-    }
-  }
+  // LUT equal-power: sinal actual desvanécese, sinal espello entra
+  int lutIdx =
+      std::clamp(static_cast<int>(static_cast<float>(alpha) * (kLutSize - 1)),
+                 0, kLutSize - 1);
 
-  return mostra;
+  return mostra * sEqPowerLutOut[lutIdx] + mostraOther * sEqPowerLutIn[lutIdx];
 }
 
 bool VozSampler::procesarNotaPendente(float &env) {
@@ -276,16 +261,17 @@ bool VozSampler::procesarNotaPendente(float &env) {
 }
 
 void VozSampler::avanzarPosicion(double incremento, bool bucle, size_t iniB,
-                                 size_t finB, size_t lonB) {
+                                 size_t finB, size_t lonB, size_t cfLen) {
   mPosicion += incremento;
   if (bucle && mPosicion >= static_cast<double>(finB)) {
-    if (lonB > 0) {
-      mPosicion = static_cast<double>(iniB) +
-                  std::fmod(mPosicion - static_cast<double>(finB),
-                            static_cast<double>(lonB));
-    } else {
-      mPosicion = static_cast<double>(iniB);
-    }
+    // Wrap á posición onde o crossfade rematou de transicionar.
+    // O crossfade mesclou cara a [iniB, iniB+cfLen], así que ao facer wrap
+    // debemos continuar dende iniB+cfLen para evitar un salto no sinal.
+    size_t wrapTarget = iniB + cfLen;
+    size_t lonEfectiva = (finB > wrapTarget) ? (finB - wrapTarget) : 1;
+    double overshoot = mPosicion - static_cast<double>(finB);
+    mPosicion = static_cast<double>(wrapTarget) +
+                std::fmod(overshoot, static_cast<double>(lonEfectiva));
   } else if (!bucle && mPosicion >= static_cast<double>(mLonxitudeMostra)) {
     mPosicion = static_cast<double>(mLonxitudeMostra);
     liberarNota();
@@ -343,7 +329,7 @@ void VozSampler::renderStretch(float *bufferSaida, int32_t numFotogramas,
       mostra = aplicarCrossfadeBucle(mostra, iniB, finB, cfLen);
       mBufferEntradaRT[i] = mostra;
 
-      avanzarPosicion(1.0, bucle, iniB, finB, lonB);
+      avanzarPosicion(1.0, bucle, iniB, finB, lonB, cfLen);
     }
     mTimeStretcher->procesarEntrada(mBufferEntradaRT.data(), req);
   }
@@ -430,7 +416,7 @@ void VozSampler::renderNormal(float *bufferSaida, int32_t numFotogramas,
     bufferSaida[i * 2 + 1] += saida;
 
     // Avanzar posición e xestionar bucle
-    avanzarPosicion(mIncremento, bucle, iniB, finB, lonB);
+    avanzarPosicion(mIncremento, bucle, iniB, finB, lonB, cfLen);
   }
 }
 

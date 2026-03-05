@@ -58,7 +58,8 @@ fun PantallaSampler(
     LaunchedEffect(
         viewModel.adsrAtaque, viewModel.adsrDecay, viewModel.adsrSustain, viewModel.adsrRelease,
         viewModel.inicioBucle, viewModel.finBucle, viewModel.crossfade, viewModel.soLoop,
-        viewModel.timestretch, viewModel.suavizadoPitch
+        viewModel.timestretch, viewModel.suavizadoPitch,
+        viewModel.efectosMezcla, viewModel.reverbActiva, viewModel.delayActivo, viewModel.delayLoopSync
     ) {
         viewModel.aplicarParametrosAoMotor()
         viewModel.gardarParametrosPersistentes()

@@ -161,7 +161,7 @@ fun VisorOnda(
             fun pToX(p: Float): Float = p * zoom * w + panX
 
             // ── Grade ────────────────────────────────────────────────────────
-            drawLine(BordoSutil, Offset(0f, cy), Offset(w, cy), strokeWidth = 1f)
+            drawLine(TextoDesactivado, Offset(0f, cy), Offset(w, cy), strokeWidth = 1.2f)
             for (i in 1..3) {
                 val y = h * i / 4f
                 drawLine(BordoSutil.copy(alpha = 0.4f), Offset(0f, y), Offset(w, y), strokeWidth = 0.5f)

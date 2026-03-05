@@ -1,40 +1,30 @@
 # Estado Actual - SampleGal
-**Data: 4 de marzo de 2026**
+**Data: 5 de marzo de 2026**
 
 ## Resumo
-SampleGal evolucionou ata converterse nun sampler funcional e estable. Hoxe completouse a arquitectura de audio, o sistema de efectos, a xestión de presets e ferramentas de edición de audio (recorte).
+SampleGal acadou hoxe a súa madurez técnica no motor de audio. Tras un profundo proceso de depuración e optimización do sistema de Time-Stretch (RubberBand), logrouse unha reprodución cristalina, sen clics nin perdas de fase, incluso en bucles complexos.
 
 ## Logros e Características Implementadas
-1. **Motor de Audio Nativo Robusto**: 
-    - Corrixida a reprodución en modo normal (resampling).
-    - Implementada polifonía real mediante suma de buffers (ata 8 voces simultáneas).
-    - Soporte completo para RubberBand R3 (Finer engine) con latencia compensada.
-    - Sincronización precisa do indicador de posición en todos os modos (ALL/LOOP).
+1. **Motor de Audio Nativo de Alta Fidelidade**: 
+    - **Eliminación de Clics**: Corrixido o bug de "silencios" en RubberBand permitindo a saída de datos parciais.
+    - **Optimización Real-Time**: Pre-alocación total de buffers (16384 mostras) e eliminación de mallocs no fío de audio.
+    - **Symmetric S-Curve Crossfade**: Novo algoritmo de crossfade cíclico e simétrico con curvas sinusoidais que garante transicións de bucle imperceptibles.
+    - **RubberBand Tuning**: Configuración optimizada (OptionWindowShort + OptionTransientsSmooth) para o mellor balance entre CPU e calidade.
 2. **Efectos en Tempo Real**:
-    - **Reverb**: Algoritmo de Schroeder (Comb + All-pass) integrado na saída mestra.
-    - **Delay**: Liña de retardo con feedback e suavizado de tempo.
-    - **Loop Sync**: Sincronización automática do tempo de delay coa lonxitude do bucle actual.
-3. **Ferramentas de Edición**:
-    - **Tixeiras (Trim)**: Capacidade de recortar a mostra permanentemente segundo os marcadores de bucle para eliminar silencios ou illar sons.
-4. **Xestor de Presets**:
-    - Sistema de gardado e carga de presets nomeados (Audio PCM + todos os parámetros ADSR/Loop/FX).
-    - Persistencia mediante JSON (GSON) e ficheiros PCM privados.
-    - Botón de importación directa de ficheiros externos (WAV/MP3/OGG).
-5. **Reprodución e Exportación**:
-    - **Botón Play (One-shot)**: Comportamento de reprodutor estándar (de principio a fin sen bucle).
-    - **Teclado (Gate)**: Comportamento de sampler (respecta bucles e ADSR).
-    - **Compartir**: Integración co menú de compartir de Android para enviar as gravacións de saída (WAV estéreo).
+    - **Reverb e Delay**: Schroeder reverb e liña de retardo con feedback integradas e estables.
+3. **Melloras na Interface (UI)**:
+    - **VisorOnda Refinado**: Engadida liña de referencia 0 máis clara e marcadores de bucle con zona de resaltado.
+    - **Xestión de Presets**: Sistema completo de persistencia JSON/PCM e importación de audio.
 
 ## Problemas Coñecidos (Bugs Activos)
-- Actualmente non se detectaron fallos críticos. A estabilidade do fío de audio é alta incluso con efectos activos.
+- Actualmente o motor está en estado "RC" (Release Candidate), sen fallos de audio coñecidos.
 
 ## Tarefas Pendentes (Próximos Pasos)
-1. **Filtros (VCF)**: Engadir unha sección de filtrado (Low-pass/High-pass) con resonancia.
-2. **LFO / Modulación**: Implementar osciladores de baixa frecuencia para modular o pitch ou o filtro.
-3. **Mellora do Visor de Onda**: Engadir soporte para zoom máis fluido e visualización de picos pre-calculados para mostras moi longas.
+1. **Filtros (VCF)**: Engadir sección de filtrado resoante (Moog-style ou similar).
+2. **LFO / Modulación**: Osciladores para vibrato (pitch) e tremolo (volume/filtro).
+3. **Visualización de Picos**: Pre-calcular picos para mostras moi pesadas.
 
-## Historial Recente (4 de marzo 2026)
-- **Corrección de Polifonía e Silencio**: Solucionouse o bug que minguaba o son ao tocar varias notas e o silencio en modo sen stretch.
-- **Implementación de FX**: Creouse `efectos.h` e integrouse na cadea de renderizado de `MotorAudio`.
-- **Trim e Presets**: Engadiuse a funcionalidade de recorte permanente e o diálogo de xestión de presets con interface retro.
-- **Android Sharing**: Migrouse o sistema de gardado de ficheiros para permitir compartir os Renders directamente dende a app.
+## Historial Recente (5 de marzo 2026)
+- **Audio Clean-up**: Eliminación de descontinuidades na fase vocoder e optimización demand-driven de RubberBand.
+- **Symmetric Crossfade**: Implementación de mestura centrada no punto de wrap para evitar saltos de amplitude.
+- **Waveform UI**: Mellora de visibilidade da liña de terra (zero-crossing) para axuste manual de bucles.

@@ -205,26 +205,59 @@ size_t VozSampler::calcularLonxitudeCrossfade(size_t lonBucle, float cfPercent,
 
 float VozSampler::aplicarCrossfadeBucle(float mostra, size_t iniB, size_t finB,
                                         size_t cfLen) const {
-  if (cfLen == 0)
+  if (cfLen == 0 || mLonxitudeMostra == 0 || !mDatosMostra)
     return mostra;
-  if (mPosicion < static_cast<double>(finB - cfLen) ||
-      mPosicion >= static_cast<double>(finB)) {
-    return mostra;
+
+  double dIni = static_cast<double>(iniB);
+  double dFin = static_cast<double>(finB);
+  double dLon = dFin - dIni;
+  double halfCf = static_cast<double>(cfLen) * 0.5;
+
+  double alpha = -1.0;
+  double posOther = 0.0;
+
+  // Rexión centrada no salto de posicion: [finB - halfCf, finB] e [iniB,
+  // iniB + halfCf]
+  if (mPosicion >= dFin - halfCf && mPosicion < dFin) {
+    // Fase 1: Final do bucle mixando cara ao inicio
+    alpha = (mPosicion - (dFin - halfCf)) / static_cast<double>(cfLen);
+    posOther = mPosicion - dLon;
+  } else if (mPosicion >= dIni && mPosicion < dIni + halfCf) {
+    // Fase 2: Inicio do bucle mixando dende o final
+    alpha = (mPosicion - dIni + halfCf) / static_cast<double>(cfLen);
+    posOther = mPosicion + dLon;
   }
 
-  double alpha = (mPosicion - static_cast<double>(finB - cfLen)) /
-                 static_cast<double>(cfLen);
-  int lutIdx =
-      std::clamp(static_cast<int>(alpha * (kLutSize - 1)), 0, kLutSize - 1);
+  if (alpha >= 0.0) {
+    // Seguridade: asegurar que posOther está dentro de límites antes de cast
+    if (posOther < 0.0)
+      posOther = 0.0;
+    if (posOther >= static_cast<double>(mLonxitudeMostra))
+      posOther = static_cast<double>(mLonxitudeMostra - 1);
 
-  double posIn = static_cast<double>(iniB) +
-                 (mPosicion - static_cast<double>(finB - cfLen));
-  size_t i0 = static_cast<size_t>(posIn);
-  size_t i1 = std::min(i0 + 1, mLonxitudeMostra - 1);
-  float f = static_cast<float>(posIn - static_cast<double>(i0));
-  float mostraIn = mDatosMostra[i0] + f * (mDatosMostra[i1] - mDatosMostra[i0]);
+    size_t i0 = static_cast<size_t>(posOther);
+    size_t i1 = std::min(i0 + 1, mLonxitudeMostra - 1);
+    float frac = static_cast<float>(posOther - static_cast<double>(i0));
+    float mostraOther =
+        mDatosMostra[i0] + frac * (mDatosMostra[i1] - mDatosMostra[i0]);
 
-  return mostra * sEqPowerLutOut[lutIdx] + mostraIn * sEqPowerLutIn[lutIdx];
+    float fAlpha = static_cast<float>(alpha);
+    int lutIdx =
+        std::clamp(static_cast<int>(fAlpha * (kLutSize - 1)), 0, kLutSize - 1);
+
+    if (mPosicion < dFin && mPosicion >= dFin - halfCf) {
+      // Fase 1: fading out 'mostra' (End), fading in 'mostraOther' (Start)
+      // Usamos a LUT que xa ten o suavizado sinusoidal (S-Curve)
+      return mostra * sEqPowerLutOut[lutIdx] +
+             mostraOther * sEqPowerLutIn[lutIdx];
+    } else {
+      // Fase 2: fading in 'mostra' (Start), fading out 'mostraOther' (End)
+      return mostra * sEqPowerLutIn[lutIdx] +
+             mostraOther * sEqPowerLutOut[lutIdx];
+    }
+  }
+
+  return mostra;
 }
 
 bool VozSampler::procesarNotaPendente(float &env) {

@@ -11,7 +11,8 @@ TimeStretcher::TimeStretcher(int32_t frecuenciaMostra, size_t canles)
       RubberBand::RubberBandStretcher::OptionProcessRealTime |
           RubberBand::RubberBandStretcher::OptionEngineFaster |
           RubberBand::RubberBandStretcher::OptionWindowShort |
-          RubberBand::RubberBandStretcher::OptionTransientsCrisp,
+          RubberBand::RubberBandStretcher::OptionDetectorCompound |
+          RubberBand::RubberBandStretcher::OptionTransientsSmooth,
       1.0, 1.0);
 
   mBufferTemp.resize(16384 * canles);

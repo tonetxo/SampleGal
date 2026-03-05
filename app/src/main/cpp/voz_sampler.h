@@ -61,7 +61,8 @@ private:
   // --- Funcións auxiliares extraídas ---
   static float notaAFrecuencia(int nota);
   float lerMostraBuffer();
-
+  float lerMostraEnPosicion(double posicion) const;
+  
   /** Calcula a lonxitude do crossfade en mostras */
   size_t calcularLonxitudeCrossfade(size_t lonBucle, float cfPercent,
                                     bool bucle) const;
@@ -69,6 +70,10 @@ private:
   /** Aplica o crossfade equal-power no punto de loop */
   float aplicarCrossfadeBucle(float mostra, size_t iniB, size_t finB,
                               size_t cfLen) const;
+
+  /** Calcula mostras acumuladas durante o crossfade con pitch alto */
+  float procesarCrossframeAcumulado(double posicionBase, double incremento,
+                                    size_t iniB, size_t finB, size_t cfLen) const;
 
   /** Xestiona a transición de voice-stealing (nota pendente) */
   bool procesarNotaPendente(float &env);
@@ -109,6 +114,9 @@ private:
   // TimeStretcher (RubberBand) - UN por voz
   std::unique_ptr<TimeStretcher> mTimeStretcher;
   std::atomic<bool> mTimeStretchActivo{false};
+  std::atomic<size_t> mLonxitudeBucleAnterior{0};
+  std::atomic<bool> mMaposPostWrap{false};
+  std::atomic<int> mMaposContadorFade{0};
 
   // Buffers pre-alocados para o fío RT (evitan malloc)
   std::vector<float> mBufferEntradaRT;
@@ -133,7 +141,7 @@ private:
 
   // Fade-in inicial para respetar latencia
   int32_t mFadeInRestante{0};
-  static constexpr int32_t kFadeInDuracion = 512;
+  static constexpr int32_t kFadeInDuracion = 1024;
 
   // Filtro DC
   float mDcX1{0.0f};

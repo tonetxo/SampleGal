@@ -8,6 +8,7 @@ namespace samplegal {
 
 static constexpr float kPi = 3.14159265358979323846f;
 static constexpr int32_t kCrossfadeMinimo = 2048;
+static constexpr int32_t kCrossfadeSuavizado = 256;
 static constexpr int32_t kLutSize = 1024;
 
 // LUT de equal-power crossfade (thread-safe via std::once_flag)
@@ -84,7 +85,7 @@ void VozSampler::activar(int nota, float velocidade, float ton,
   }
 
   mEnvelope.configurar(mAtaqueActual, mDecayActual, mSustainActual,
-                       mReleaseActual, 0.010f,
+                       mReleaseActual, 0.050f,
                        static_cast<float>(mFrecuenciaMostra));
 
   mDcX1 = 0.0f;
@@ -111,6 +112,9 @@ void VozSampler::roubar(int nota, float velocidade, float ton,
             frecuenciaMostra, posicionInicial, conBucle);
     mNotaPendente = -1;
   } else {
+    if (mTimeStretchActivo.load(std::memory_order_relaxed) && mTimeStretcher) {
+      mTimeStretcher->reiniciar();
+    }
     mEnvelope.roubar();
   }
 }
@@ -193,6 +197,20 @@ float VozSampler::lerMostraBuffer() {
   return mDatosMostra[i0] + f * (mDatosMostra[i1] - mDatosMostra[i0]);
 }
 
+float VozSampler::lerMostraEnPosicion(double posicion) const {
+  if (!mDatosMostra || mLonxitudeMostra == 0)
+    return 0.0f;
+
+  size_t idx = static_cast<size_t>(posicion);
+  if (idx >= mLonxitudeMostra)
+    idx = mLonxitudeMostra - 1;
+    
+  size_t i0 = idx;
+  size_t i1 = std::min(idx + 1, mLonxitudeMostra - 1);
+  float f = static_cast<float>(posicion - static_cast<double>(i0));
+  return mDatosMostra[i0] + f * (mDatosMostra[i1] - mDatosMostra[i0]);
+}
+
 size_t VozSampler::calcularLonxitudeCrossfade(size_t lonBucle, float cfPercent,
                                               bool bucle) const {
   if (!bucle || lonBucle <= static_cast<size_t>(kCrossfadeMinimo * 2)) {
@@ -204,7 +222,7 @@ size_t VozSampler::calcularLonxitudeCrossfade(size_t lonBucle, float cfPercent,
 }
 
 float VozSampler::aplicarCrossfadeBucle(float mostra, size_t iniB, size_t finB,
-                                        size_t cfLen) const {
+                                         size_t cfLen) const {
   if (cfLen == 0 || mLonxitudeMostra == 0 || !mDatosMostra)
     return mostra;
 
@@ -212,37 +230,122 @@ float VozSampler::aplicarCrossfadeBucle(float mostra, size_t iniB, size_t finB,
   double dFin = static_cast<double>(finB);
   double dCfLen = static_cast<double>(cfLen);
   double zonaInicio = dFin - dCfLen;
+  double zonaFadeIn = zonaInicio + dCfLen * 0.1;
 
-  // Zona única: [finB - cfLen, finB)
-  // alpha vai de 0 (aínda todo sinal actual) a 1 (todo sinal do inicio do
-  // bucle) Cando avanzarPosicion fai o wrap a iniB, xa estamos fóra desta zona
-  // e o sinal é puramente o do inicio → continuidade perfecta.
-  if (mPosicion < zonaInicio || mPosicion >= dFin)
+  // Fóra da zona de crossfade: retornar mostra directamente
+  if (mPosicion >= dFin)
     return mostra;
 
-  double alpha = (mPosicion - zonaInicio) / dCfLen;
-  alpha = std::clamp(alpha, 0.0, 1.0);
+  // Zona de crossfade completa: [finB - cfLen, finB)
+  if (mPosicion >= zonaInicio) {
+    double alpha = (mPosicion - zonaInicio) / dCfLen;
+    alpha = std::clamp(alpha, 0.0, 1.0);
 
-  // Posición espello no inicio do bucle
-  double posOther = dIni + (mPosicion - zonaInicio);
+    // Posición espello no inicio do bucle
+    double posOther = dIni + (mPosicion - zonaInicio);
 
-  // Seguridade: asegurar límites
-  if (posOther >= static_cast<double>(mLonxitudeMostra))
-    posOther = static_cast<double>(mLonxitudeMostra - 1);
+    // Seguridade: asegurar límites
+    if (posOther >= static_cast<double>(mLonxitudeMostra))
+      posOther = static_cast<double>(mLonxitudeMostra - 1);
 
-  // Interpolación linear da mostra espello
-  size_t i0 = static_cast<size_t>(posOther);
-  size_t i1 = std::min(i0 + 1, mLonxitudeMostra - 1);
-  float frac = static_cast<float>(posOther - static_cast<double>(i0));
-  float mostraOther =
-      mDatosMostra[i0] + frac * (mDatosMostra[i1] - mDatosMostra[i0]);
+    // Interpolación linear da mostra espello
+    size_t i0 = static_cast<size_t>(posOther);
+    size_t i1 = std::min(i0 + 1, mLonxitudeMostra - 1);
+    float frac = static_cast<float>(posOther - static_cast<double>(i0));
+    float mostraOther =
+        mDatosMostra[i0] + frac * (mDatosMostra[i1] - mDatosMostra[i0]);
 
-  // LUT equal-power: sinal actual desvanécese, sinal espello entra
-  int lutIdx =
-      std::clamp(static_cast<int>(static_cast<float>(alpha) * (kLutSize - 1)),
-                 0, kLutSize - 1);
+    // LUT equal-power: sinal actual desvanécese, sinal espello entra
+    int lutIdx =
+        std::clamp(static_cast<int>(static_cast<float>(alpha) * (kLutSize - 1)),
+                   0, kLutSize - 1);
 
-  return mostra * sEqPowerLutOut[lutIdx] + mostraOther * sEqPowerLutIn[lutIdx];
+    return mostra * sEqPowerLutOut[lutIdx] + mostraOther * sEqPowerLutIn[lutIdx];
+  }
+
+  // Zona de pre-suavizado: entrada gradual ao crossfade nas últimas mostras
+  // Isto prevé clics cando a posición salta repentinamente á zona de crossfade
+  if (mPosicion >= zonaInicio - kCrossfadeSuavizado) {
+    double alphaPre = (mPosicion - (zonaInicio - kCrossfadeSuavizado)) /
+                      static_cast<double>(kCrossfadeSuavizado);
+    alphaPre = alphaPre * alphaPre * (3.0 - 2.0 * alphaPre);
+
+    double posOther = dIni;
+    size_t i0 = static_cast<size_t>(posOther);
+    size_t i1 = std::min(i0 + 1, mLonxitudeMostra - 1);
+    float frac = static_cast<float>(posOther - static_cast<double>(i0));
+    float mostraOther =
+        mDatosMostra[i0] + frac * (mDatosMostra[i1] - mDatosMostra[i0]);
+
+    float amount = static_cast<float>(alphaPre) * 0.05f;
+    return mostra * (1.0f - amount) + mostraOther * amount;
+  }
+
+  return mostra;
+}
+
+float VozSampler::procesarCrossframeAcumulado(double posicionBase, double incremento,
+                                               size_t iniB, size_t finB,
+                                               size_t cfLen) const {
+  if (cfLen == 0 || mLonxitudeMostra == 0 || !mDatosMostra)
+    return lerMostraEnPosicion(posicionBase);
+
+  double dIni = static_cast<double>(iniB);
+  double dFin = static_cast<double>(finB);
+  double dCfLen = static_cast<double>(cfLen);
+  double zonaInicio = dFin - dCfLen;
+  double zonaFadeIn = zonaInicio + dCfLen * 0.1;
+
+  double posicionFinal = posicionBase + incremento;
+
+  bool enZonaInicial = (posicionBase >= zonaInicio && posicionBase < dFin);
+  bool enZonaFinal = (posicionFinal >= zonaInicio && posicionFinal < dFin);
+
+  if (!enZonaInicial && !enZonaFinal) {
+    return lerMostraEnPosicion(posicionBase);
+  }
+
+  int numSubMostras = std::max(1, static_cast<int>(std::ceil(incremento)));
+  float acumulado = 0.0f;
+
+  for (int s = 0; s < numSubMostras; ++s) {
+    double posSub = posicionBase + (posicionFinal - posicionBase) * s / numSubMostras;
+
+    if (posSub < zonaInicio - kCrossfadeSuavizado || posSub >= dFin) {
+      acumulado += lerMostraEnPosicion(posSub);
+      continue;
+    }
+
+    if (posSub >= zonaInicio) {
+      double alpha = (posSub - zonaInicio) / dCfLen;
+      alpha = std::clamp(alpha, 0.0, 1.0);
+
+      double posOther = dIni + (posSub - zonaInicio);
+      if (posOther >= static_cast<double>(mLonxitudeMostra))
+        posOther = static_cast<double>(mLonxitudeMostra - 1);
+
+      float mostraOther = lerMostraEnPosicion(posOther);
+      float posMostra = lerMostraEnPosicion(posSub);
+
+      int lutIdx =
+          std::clamp(static_cast<int>(static_cast<float>(alpha) * (kLutSize - 1)),
+                     0, kLutSize - 1);
+
+      acumulado += posMostra * sEqPowerLutOut[lutIdx] + mostraOther * sEqPowerLutIn[lutIdx];
+    } else {
+      double alphaPre = (posSub - (zonaInicio - kCrossfadeSuavizado)) /
+                        static_cast<double>(kCrossfadeSuavizado);
+      alphaPre = alphaPre * alphaPre * (3.0 - 2.0 * alphaPre);
+
+      float mostraOther = lerMostraEnPosicion(dIni);
+      float posMostra = lerMostraEnPosicion(posSub);
+
+      float amount = static_cast<float>(alphaPre) * 0.05f;
+      acumulado += posMostra * (1.0f - amount) + mostraOther * amount;
+    }
+  }
+
+  return acumulado / static_cast<float>(numSubMostras);
 }
 
 bool VozSampler::procesarNotaPendente(float &env) {
@@ -303,14 +406,19 @@ void VozSampler::render(float *bufferSaida, int32_t numFotogramas) {
 // ============================================================================
 
 void VozSampler::renderStretch(float *bufferSaida, int32_t numFotogramas,
-                               size_t iniB, size_t finB, bool bucle) {
+                                size_t iniB, size_t finB, bool bucle) {
   if (static_cast<size_t>(numFotogramas) > mBufferSaidaRT.size()) {
     mBufferSaidaRT.resize(numFotogramas);
   }
 
   float cfPercent = mCrossfadePercentaxe.load(std::memory_order_relaxed);
   size_t lonB = (finB > iniB) ? (finB - iniB) : 0;
-  size_t cfLen = calcularLonxitudeCrossfade(lonB, cfPercent, bucle);
+
+  // En modo stretch, usar crossfade máis longo para dar tempo a RubberBand
+  size_t cfLenStretch = calcularLonxitudeCrossfade(lonB, cfPercent, bucle);
+  if (bucle && cfLenStretch > 0) {
+    cfLenStretch = std::max(cfLenStretch, static_cast<size_t>(lonB * 0.15f));
+  }
 
   // Paradigma Demand-Driven con límite de iteracións para previr bucles
   // infinitos
@@ -325,11 +433,33 @@ void VozSampler::renderStretch(float *bufferSaida, int32_t numFotogramas,
     req = std::min(req, static_cast<int>(mBufferEntradaRT.size()));
 
     for (int i = 0; i < req; ++i) {
+      double posAntes = mPosicion;
       float mostra = lerMostraBuffer();
-      mostra = aplicarCrossfadeBucle(mostra, iniB, finB, cfLen);
+      mostra = aplicarCrossfadeBucle(mostra, iniB, finB, cfLenStretch);
+
+      // Fade-in post-wrap para RubberBand
+      if (mMaposPostWrap.load(std::memory_order_relaxed)) {
+        int contador = mMaposContadorFade.load(std::memory_order_relaxed);
+        float fadeMult = static_cast<float>(contador) / static_cast<float>(kFadeInDuracion);
+        fadeMult = std::sin(fadeMult * kPi * 0.5f);
+        mostra *= fadeMult;
+        contador++;
+        if (contador >= kFadeInDuracion) {
+          mMaposPostWrap.store(false, std::memory_order_relaxed);
+        } else {
+          mMaposContadorFade.store(contador, std::memory_order_relaxed);
+        }
+      }
+
       mBufferEntradaRT[i] = mostra;
 
-      avanzarPosicion(1.0, bucle, iniB, finB, lonB, cfLen);
+      avanzarPosicion(1.0, bucle, iniB, finB, lonB, cfLenStretch);
+
+      // Detectar wrap e activar fade-in post-wrap
+      if (bucle && mPosicion < posAntes) {
+        mMaposPostWrap.store(true, std::memory_order_relaxed);
+        mMaposContadorFade.store(0, std::memory_order_relaxed);
+      }
     }
     mTimeStretcher->procesarEntrada(mBufferEntradaRT.data(), req);
   }

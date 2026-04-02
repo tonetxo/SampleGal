@@ -22,7 +22,6 @@ public:
   }
 
   float procesar(float entrada) {
-    // Suavizado suave do tempo de delay para evitar clics ao cambiar o bucle
     mTempoActual =
         mTempoActual * 0.999f + static_cast<float>(mTempoObxectivo) * 0.001f;
 
@@ -32,7 +31,7 @@ public:
 
     float atrasada = mBuffer[lerIdx];
     mBuffer[mEscribirIdx] = entrada + atrasada * mFeedback;
-
+    
     mEscribirIdx = (mEscribirIdx + 1) % sz;
 
     return entrada * (1.0f - mMix) + atrasada * mMix;
@@ -80,25 +79,23 @@ public:
   float procesar(float entrada) {
     float out = 0.0f;
 
-    // 4 Comb filters en paralelo
     for (size_t i = 0; i < mCombDelays.size(); ++i) {
-      int32_t lerIdx = (mCombIndices[i] + 1) % mCombDelays[i];
+      int32_t lerIdx = mCombIndices[i];
       float atrasada = mCombBuffers[i][lerIdx];
-      mCombBuffers[i][mCombIndices[i]] = entrada + atrasada * mRoomSize;
-      mCombIndices[i] = lerIdx;
+      mCombBuffers[i][lerIdx] = entrada + atrasada * mRoomSize;
+      mCombIndices[i] = (mCombIndices[i] + 1) % mCombDelays[i];
       out += atrasada;
     }
 
-    out *= 0.25f; // Normalizar suma de combs
+    out *= 0.25f;
 
-    // 3 All-pass filters en serie
     for (size_t i = 0; i < mApDelays.size(); ++i) {
-      int32_t lerIdx = (mApIndices[i] + 1) % mApDelays[i];
+      int32_t lerIdx = mApIndices[i];
       float atrasada = mApBuffers[i][lerIdx];
       float feedforward = out - atrasada * 0.5f;
-      mApBuffers[i][mApIndices[i]] = feedforward;
+      mApBuffers[i][lerIdx] = feedforward;
       out = atrasada + feedforward * 0.5f;
-      mApIndices[i] = lerIdx;
+      mApIndices[i] = (mApIndices[i] + 1) % mApDelays[i];
     }
 
     return entrada * (1.0f - mMix) + out * mMix;
